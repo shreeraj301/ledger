@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { formatDay, inr } from "@/lib/ledger/format";
 import { useProjectData } from "@/lib/ledger/use-project";
-import { Photo, StatusMark, cx } from "./primitives";
+import { StatusMark, cx } from "./primitives";
 import { StudioShell } from "./shell";
 
 export function BillingPage() {
@@ -10,75 +10,86 @@ export function BillingPage() {
 
   if (!project) return null;
 
-  const totalDue = invoices.filter((inv) => inv.status === "due").reduce((sum, inv) => sum + inv.amount, 0);
+  const total = (status: string) => invoices.filter((inv) => inv.status === status).reduce((sum, inv) => sum + inv.amount, 0);
+  const totals = [
+    { label: "Due now", value: total("due") },
+    { label: "Waiting on agreement", value: total("draft") },
+    { label: "Paid", value: total("paid") },
+  ];
 
   return (
     <StudioShell
       title="Billing"
       lede={
-        totalDue > 0
-          ? `${inr(totalDue)} is due. Each amount below is tied to something already agreed, or waiting to be.`
-          : "Nothing is due. Each amount below is tied to a decision on the record."
+        invoices.length === 0
+          ? "Nothing billed yet. Each invoice here will point to the decision it comes from."
+          : "Every amount points to the decision it comes from: agreed, or still waiting on the client."
       }
     >
-      <ul>
-        {invoices.map((invoice) => {
-          const phase = phases.find((p) => p.id === invoice.phaseId);
-          const support = invoice.approvalIds
-            .map((id) => requests.find((r) => r.id === id))
-            .filter((r) => r !== undefined);
-          return (
-            <li key={invoice.id} className="border-t border-hairline py-8">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <p className="text-sm text-muted">{invoice.number}</p>
-                <StatusMark status={invoice.status} />
+      {invoices.length > 0 ? (
+        <>
+          {/* The ledger at a glance, before the line items. */}
+          <dl className="grid grid-cols-1 divide-y divide-hairline border-y border-hairline sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {totals.map((item) => (
+              <div key={item.label} className="py-4 sm:px-5 sm:first:pl-0">
+                <dt className="text-sm text-muted">{item.label}</dt>
+                <dd className="mt-1 font-display text-title font-medium tabular-nums text-ink">{inr(item.value)}</dd>
               </div>
-              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="font-display text-xl font-medium">{invoice.title}</h2>
-                <p
-                  className={cx(
-                    "font-display text-title font-medium tabular-nums",
-                    invoice.status === "paid" ? "text-muted" : "text-ink",
-                  )}
-                >
-                  {inr(invoice.amount)}
-                </p>
-              </div>
-              <p className="mt-1 text-sm text-muted">
-                {phase?.name} · {formatDay(invoice.issuedAt)}
-              </p>
-              <h3 className="mt-6 text-sm font-medium text-ink">Why this amount</h3>
-              <p className="mt-2 max-w-2xl text-base text-body">{invoice.why}</p>
-              {support.length > 0 ? (
-                <div className="mt-6">
-                  <h3 className="text-sm font-medium text-ink">Supported by</h3>
-                  <ul className="mt-3 space-y-3">
-                    {support.map((req) => (
-                      <li key={req.id}>
-                        <Link
-                          to="/approve/$requestId"
-                          params={{ requestId: req.id }}
-                          className="flex items-center gap-3 rounded-md hover:shadow-lift"
-                        >
-                          {req.image ? (
-                            <Photo src={req.image} alt="" className="size-14 shrink-0 rounded-md" />
-                          ) : null}
-                          <span className="min-w-0">
-                            <span className="block text-base text-ink">{req.title}</span>
-                            <span className="mt-1 block">
-                              <StatusMark status={req.status} />
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+            ))}
+          </dl>
+
+          <ul className="mt-10">
+            {invoices.map((invoice) => {
+              const phase = phases.find((p) => p.id === invoice.phaseId);
+              const support = invoice.approvalIds
+                .map((id) => requests.find((r) => r.id === id))
+                .filter((r) => r !== undefined);
+              return (
+                <li key={invoice.id} className="border-t border-hairline py-6 first:border-t-0 first:pt-0">
+                  <div className="grid gap-x-6 gap-y-1 sm:grid-cols-[1fr_auto] sm:items-baseline">
+                    <h2 className="font-display text-xl font-medium">{invoice.title}</h2>
+                    <p
+                      className={cx(
+                        "font-display text-xl font-medium tabular-nums sm:text-right",
+                        invoice.status === "paid" ? "text-muted" : "text-ink",
+                      )}
+                    >
+                      {inr(invoice.amount)}
+                    </p>
+                    <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                      <span>{invoice.number}</span>
+                      <span aria-hidden>·</span>
+                      <span>
+                        {phase?.name} · {formatDay(invoice.issuedAt)}
+                      </span>
+                    </p>
+                    <div className="sm:text-right">
+                      <StatusMark status={invoice.status} />
+                    </div>
+                  </div>
+                  <p className="mt-3 max-w-2xl text-base text-body">{invoice.why}</p>
+                  {support.length > 0 ? (
+                    <ul className="mt-4 flex flex-wrap gap-2" aria-label={`Decisions behind ${invoice.number}`}>
+                      {support.map((req) => (
+                        <li key={req.id}>
+                          <Link
+                            to="/approve/$requestId"
+                            params={{ requestId: req.id }}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline px-4 text-sm text-ink hover:bg-surface"
+                          >
+                            <span>{req.title}</span>
+                            <StatusMark status={req.status} />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
     </StudioShell>
   );
 }

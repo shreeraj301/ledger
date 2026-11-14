@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
+import { useLedger } from "@/lib/ledger/store";
 
 export function useLedgerReady() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setReady(true);
+    // The store skips hydration so the server render matches; load what this browser saved once we are on the client.
+    void Promise.resolve(useLedger.persist.rehydrate()).then(() => setReady(true));
+    // A client answering in another tab writes the same record; pick it up so the studio tab shows it without a reload.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === useLedger.persist.getOptions().name) void useLedger.persist.rehydrate();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   return ready;

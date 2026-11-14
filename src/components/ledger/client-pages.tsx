@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { firstName, formatDay, formatWhen, inr, kindLabel, sourceLabel } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
 import { useProjectData } from "@/lib/ledger/use-project";
-import { Photo, PrimaryButton, SecondaryButton, SkipLink, StatusMark, areaClass, cx, fieldClass } from "./primitives";
+import { Photo, PrimaryButton, SecondaryButton, SkipLink, StatusMark, areaClass, cx, fieldClass, secondaryClass, usePageTitle } from "./primitives";
 import { ThemeToggle } from "./theme";
 
 function ClientFrame({ children }: { children: React.ReactNode }) {
@@ -21,11 +21,25 @@ function ClientMark({ note }: { note?: string }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="font-display text-2xl leading-none tracking-tight">Ledger</p>
+        <p className="font-display text-lg leading-none tracking-tight">Ledger</p>
         {note ? <p className="mt-2 text-sm text-muted">{note}</p> : null}
       </div>
       <ThemeToggle />
     </div>
+  );
+}
+
+/** A shared link that no longer matches anything: say so plainly and say what to do next. */
+function BrokenLink({ what }: { what: string }) {
+  usePageTitle("Link not found");
+  return (
+    <ClientFrame>
+      <ClientMark />
+      <h1 className="mt-10 font-display text-title font-medium">This link doesn’t open anything</h1>
+      <p className="mt-3 text-base text-body">
+        {what} Ask your architect to send the link again; it may have been replaced by a newer one.
+      </p>
+    </ClientFrame>
   );
 }
 
@@ -37,14 +51,9 @@ export function ClientHome({ projectId }: { projectId: string }) {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 4);
 
-  if (!project) {
-    return (
-      <ClientFrame>
-        <ClientMark />
-        <p className="mt-6 text-base text-body">This link doesn’t match a project in the studio.</p>
-      </ClientFrame>
-    );
-  }
+  usePageTitle(project?.name);
+
+  if (!project) return <BrokenLink what="It doesn’t match a project in the studio." />;
 
   const current = phases.find((p) => p.status === "current");
   const waiting = requests.filter((r) => r.status === "pending" || r.status === "change_requested");
@@ -52,14 +61,13 @@ export function ClientHome({ projectId }: { projectId: string }) {
   return (
     <ClientFrame>
       <ClientMark note="Shared with you · no account needed" />
-      <Photo
-        src={project.cover}
-        alt={project.name}
-        className="mt-6 aspect-[4/3] w-full rounded-lg"
-      />
+      {project.cover ? (
+        <Photo src={project.cover} alt={project.name} eager sizes="(min-width: 512px) 30rem, 100vw" className="mt-6 aspect-[4/3] w-full rounded-lg" />
+      ) : null}
       <h1 className="mt-5 font-display text-display font-medium">{project.name}</h1>
       <p className="mt-2 text-base text-body">
-        {project.location}. {project.architect} at {project.firm} is keeping this record with {project.household}.
+        {project.location ? `${project.location}. ` : ""}
+        {project.architect ? `${project.architect} at ${project.firm}` : project.firm} is keeping this record with {project.household}.
       </p>
 
       {current ? (
@@ -84,14 +92,9 @@ export function ClientHome({ projectId }: { projectId: string }) {
           <ul className="mt-4 space-y-6">
             {waiting.map((req) => (
               <li key={req.id}>
-                <Link
-                  to="/approve/$requestId"
-                  params={{ requestId: req.id }}
-                  aria-label={`${req.title}, ${req.status === "pending" ? "waiting on you" : req.status === "change_requested" ? "change requested" : "on the record"}`}
-                  className="block"
-                >
+                <Link to="/approve/$requestId" params={{ requestId: req.id }} className="block">
                   {req.image ? (
-                    <Photo src={req.image} alt="" className="aspect-[3/2] w-full rounded-md" />
+                    <Photo src={req.image} alt="" sizes="(min-width: 512px) 30rem, 100vw" className="aspect-[3/2] w-full rounded-md" />
                   ) : null}
                   <div className="mt-3">
                     <StatusMark status={req.status} />
@@ -139,10 +142,31 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
   const [optionId, setOptionId] = useState(req?.selectedOptionId ?? "");
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const [approver, setApprover] = useState(project?.clientName ?? "");
+  // Starts empty: Meera and Rohan open the same link, so the record should carry whoever actually answered.
+  const [approver, setApprover] = useState("");
   const [note, setNote] = useState("");
   const approveRef = useRef<HTMLButtonElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const noteRef = useRef<HTMLParagraphElement>(null);
+
+  usePageTitle(req?.title, project?.shortName);
+
+  // Answering replaces the buttons with the result, so focus moves to the result instead of falling to the page.
+  const status = req?.status;
+  const firstStatus = useRef(status);
+  useEffect(() => {
+    if (status !== firstStatus.current) resultRef.current?.focus();
+  }, [status]);
+
+  useEffect(() => {
+    if (mode !== "none") textRef.current?.focus();
+  }, [mode]);
+
+  useEffect(() => {
+    if (note) noteRef.current?.focus();
+  }, [note]);
 
   useEffect(() => {
     if (!confirming) return;
@@ -157,14 +181,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [confirming]);
 
-  if (!req || !project) {
-    return (
-      <ClientFrame>
-        <ClientMark />
-        <p className="mt-6 text-base text-body">This approval link doesn’t match anything in the studio.</p>
-      </ClientFrame>
-    );
-  }
+  if (!req || !project) return <BrokenLink what="It doesn’t match anything waiting in the studio." />;
 
   const chosen = req.options?.find((o) => o.id === (req.selectedOptionId || optionId));
   const hero = chosen?.image ?? req.image;
@@ -194,7 +211,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
           <Link
             to="/client/$projectId"
             params={{ projectId: project.id }}
-            className="font-display text-2xl leading-none tracking-tight"
+            className="font-display text-lg leading-none tracking-tight"
           >
             Ledger
           </Link>
@@ -203,11 +220,12 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         <ThemeToggle />
       </header>
 
-      <p className="mt-8 text-sm text-muted">
-        {phase?.name}
-        {phase?.status === "current" ? " · current phase" : ""}
+      {/* The thing being decided is the largest text on the page; the project and phase sit above it as context. */}
+      <p className="mt-10 text-sm text-muted">
+        {project.name} · {phase?.name}
+        {phase?.status === "current" ? ", current phase" : ""}
       </p>
-      <h1 className="mt-2 font-display text-title font-medium">{req.title}</h1>
+      <h1 className="mt-2 font-display text-display font-medium tracking-tight">{req.title}</h1>
       <p className="mt-3 text-base text-body">{req.prompt}</p>
 
       {req.kind === "change" && req.prompt.length <= 180 ? (
@@ -217,7 +235,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
             <p className="mt-3 font-display text-title font-medium tabular-nums">{inr(req.feeImpact)}</p>
           ) : null}
           {req.timeImpact ? <p className="mt-2 text-base text-body">{req.timeImpact}</p> : null}
-          <p className="mt-3 text-sm text-muted">You’ll see this amount before you agree. It is not in the original fee.</p>
+          <p className="mt-3 text-sm text-muted">Added to your fee only if you agree. It is not part of the original fee.</p>
         </div>
       ) : null}
 
@@ -241,7 +259,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                     locked && "cursor-default",
                   )}
                 >
-                  <Photo src={option.image} alt={option.label} className="aspect-[3/2] w-full rounded-sm" />
+                  <Photo src={option.image} alt={option.label} sizes="(min-width: 512px) 30rem, 100vw" className="aspect-[3/2] w-full rounded-sm" />
                   <span className="mt-3 block px-1 text-base font-medium">{option.label}</span>
                   <span className="mt-1 block px-1 pb-2 text-sm text-body">{option.note}</span>
                   {req.status === "approved" && req.selectedOptionId === option.id ? (
@@ -253,22 +271,22 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
           })}
         </ul>
       ) : hero ? (
-        <Photo src={hero} alt={req.title} className="mt-6 aspect-[3/2] w-full rounded-md" />
+        <Photo src={hero} alt={req.title} eager sizes="(min-width: 512px) 30rem, 100vw" className="mt-6 aspect-[3/2] w-full rounded-md" />
       ) : null}
 
       {req.status === "approved" ? (
-        <div className="mt-8">
-          <StatusMark status="approved" />
+        <div ref={resultRef} tabIndex={-1} className="mt-8 outline-none">
+          <StatusMark status="approved" label={req.kind === "change" ? "Agreed" : undefined} />
           <p className="mt-3 text-base text-ink">
             Saved. {firstName(project.architect)} can see this.
           </p>
           <p className="mt-1 text-sm text-muted">
-            {req.decidedBy ?? firstName(project.clientName)} approved this
+            {req.decidedBy ?? firstName(project.clientName)} {req.kind === "change" ? "agreed to this change" : "approved this"}
             {req.decidedAt ? ` on ${formatWhen(req.decidedAt)}` : ""}.
           </p>
         </div>
       ) : req.status === "change_requested" ? (
-        <div className="mt-8">
+        <div ref={resultRef} tabIndex={-1} className="mt-8 outline-none">
           <StatusMark status="change_requested" />
           {req.changeNote ? <p className="mt-3 text-base text-body">{req.changeNote}</p> : null}
           <p className="mt-2 text-sm text-muted">
@@ -285,7 +303,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                 <p className="mt-3 font-display text-title font-medium tabular-nums">{inr(req.feeImpact)}</p>
               ) : null}
               {req.timeImpact ? <p className="mt-2 text-base text-body">{req.timeImpact}</p> : null}
-              <p className="mt-3 text-sm text-muted">You’ll see this amount before you agree. It is not in the original fee.</p>
+              <p className="mt-3 text-sm text-muted">Added to your fee only if you agree. It is not part of the original fee.</p>
             </div>
           ) : null}
           {confirming ? (
@@ -300,17 +318,22 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
               <p className="font-display text-lg font-medium text-ink">
                 {req.kind === "change" ? "Agree to this change" : "Approve"} {req.title}
               </p>
-              <label className="mt-4 block">
+              <label className="mt-4 block" htmlFor="approver-name">
                 <span className="mb-2 block text-sm font-medium text-ink">Your name</span>
                 <input
+                  id="approver-name"
                   ref={nameRef}
                   className={fieldClass}
                   value={approver}
+                  autoComplete="name"
+                  aria-required="true"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "approver-name-error" : undefined}
                   onChange={(e) => setApprover(e.target.value)}
                 />
               </label>
               {error ? (
-                <p className="mt-3 text-sm text-error" role="alert">
+                <p id="approver-name-error" className="mt-3 text-sm text-error" role="alert">
                   {error}
                 </p>
               ) : null}
@@ -384,11 +407,16 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                     setNote(mode === "comment" ? "Comment added to the record." : "Change request saved.");
                   }}
                 >
-                  <label className="block">
+                  <label className="block" htmlFor="answer-text">
                     <span className="sr-only">{mode === "comment" ? "Comment" : "What should change"}</span>
                     <textarea
+                      id="answer-text"
+                      ref={textRef}
                       className={areaClass}
                       value={text}
+                      aria-required="true"
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? "answer-error" : undefined}
                       onChange={(e) => setText(e.target.value)}
                       placeholder={mode === "comment" ? "A note, without changing the decision." : "What should change?"}
                     />
@@ -399,7 +427,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                 </form>
               ) : null}
               {error ? (
-                <p className="mt-3 text-sm text-error" role="alert">
+                <p id="answer-error" className="mt-3 text-sm text-error" role="alert">
                   {error}
                 </p>
               ) : null}
@@ -408,7 +436,11 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         </div>
       )}
 
-      {note ? <p className="mt-4 text-sm text-ink">{note}</p> : null}
+      {note ? (
+        <p ref={noteRef} tabIndex={-1} role="status" className="mt-4 text-sm text-ink outline-none">
+          {note}
+        </p>
+      ) : null}
 
       <footer className="mt-12 border-t border-hairline pt-6">
         <p className="text-sm text-body">
@@ -418,7 +450,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         <Link
           to="/client/$projectId"
           params={{ projectId: project.id }}
-          className="mt-4 inline-flex h-12 items-center rounded-sm border border-hairline bg-canvas px-5 text-sm font-medium text-ink hover:bg-surface"
+          className={cx(secondaryClass, "mt-4")}
         >
           Everything shared with you
         </Link>

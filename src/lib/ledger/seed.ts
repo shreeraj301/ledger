@@ -191,7 +191,7 @@ export const SEED: LedgerData = {
           id: "ver-m-kit-b",
           label: "Rev B",
           image: "/photos/mehta-kitchen.jpg",
-          note: "Stone backsplash, a longer island, and a brass tap.",
+          note: "Stone splashback, a longer island, and a brass tap.",
           uploadedAt: "2026-06-02T15:10:00+05:30",
           status: "latest_approved",
         },
@@ -635,7 +635,7 @@ export const SEED: LedgerData = {
       amount: 240000,
       issuedAt: "2026-03-20T10:00:00+05:30",
       status: "paid",
-      why: "Concept fee, as agreed in January. It covers the site study and the direction you chose: a courtyard house that keeps the mango tree.",
+      why: "Concept fee, as agreed in January. It covers the site study and the direction Meera chose: a courtyard house that keeps the mango tree.",
       approvalIds: ["req-m-concept"],
     },
     {
@@ -671,7 +671,7 @@ export const SEED: LedgerData = {
       amount: 185000,
       issuedAt: "2026-10-06T18:00:00+05:30",
       status: "draft",
-      why: "This stays a draft until you agree to the puja room. It is not part of the original fee.",
+      why: "This stays a draft until Meera and Rohan agree to the puja room. It is not part of the original fee.",
       approvalIds: ["req-m-puja"],
     },
     {

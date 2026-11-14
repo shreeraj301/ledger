@@ -22,9 +22,12 @@ export function DrawingsPage() {
   return (
     <StudioShell
       title="Drawings"
-      lede="Every sheet keeps its earlier versions. The one that counts is marked Latest approved."
+      lede="Every sheet keeps its earlier versions. The one that counts is marked Latest approved. The images are sample photos until the real sheets are added."
     >
-      <div className="space-y-14">
+      {drawings.length === 0 ? (
+        <p className="text-base text-body">No sheets yet. Drawings appear here once they are issued.</p>
+      ) : null}
+      <div className="grid gap-x-10 gap-y-14 lg:grid-cols-2">
         {drawings.map((drawing) => {
           const phase = phases.find((p) => p.id === drawing.phaseId);
           const versions = [...drawing.versions].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
@@ -39,7 +42,9 @@ export function DrawingsPage() {
                 {drawing.sheet}
                 {phase ? ` · ${phase.name}` : ""}
               </p>
-              <h2 className="mt-1 font-display text-title font-medium">{drawing.title}</h2>
+              <h2 id={`${drawing.id}-title`} tabIndex={-1} className="mt-1 font-display text-title font-medium outline-none">
+                {drawing.title}
+              </h2>
               <div className="mt-6 space-y-8">
                 {versions.map((version, index) => {
                   const pending = requests.find((r) => r.versionId === version.id && r.status === "pending");
@@ -47,8 +52,16 @@ export function DrawingsPage() {
                   const isLatestView = index === 0;
                   const canAsk =
                     !pending && version.status !== "latest_approved" && version.id === newestUnapproved?.id;
+                  // A replaced revision stays on the record for reference; it is never sent out for approval again.
                   const canSendOlder =
-                    !pending && version.status !== "latest_approved" && version.id !== newestUnapproved?.id;
+                    !pending &&
+                    version.status !== "latest_approved" &&
+                    version.status !== "superseded" &&
+                    version.id !== newestUnapproved?.id;
+                  const closeComposer = () => {
+                    setOpenKey(null);
+                    requestAnimationFrame(() => document.getElementById(`${drawing.id}-title`)?.focus());
+                  };
 
                   if (!isLatestView) {
                     return (
@@ -94,7 +107,7 @@ export function DrawingsPage() {
                               image={version.image}
                               initialTitle={`${drawing.title}, ${version.label}`}
                               initialPrompt={version.note}
-                              onCancel={() => setOpenKey(null)}
+                              onCancel={closeComposer}
                               onDone={(id) => {
                                 setOpenKey(null);
                                 setSentId(id);
@@ -114,9 +127,9 @@ export function DrawingsPage() {
                       <Photo
                         src={version.image}
                         alt={`${drawing.title}, sample photo, not a drawing sheet`}
+                        sizes="(min-width: 1024px) 29rem, 100vw"
                         className="aspect-[3/2] w-full rounded-md"
                       />
-                      <p className="mt-2 text-sm text-body">Sample image. Actual drawing sheets are not yet available.</p>
                       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <p className="text-base font-medium text-ink">
                           {version.label}
@@ -130,7 +143,9 @@ export function DrawingsPage() {
                       <p className="mt-2 max-w-2xl text-base text-body">{version.note}</p>
                       {pending ? (
                         <p className="mt-3 text-sm text-ink">
-                          With {project.clientName.split(" ")[0]} · {statusLabel(pending.status).toLowerCase()}
+                          {pending.kind === "change"
+                            ? `Change waiting on ${firstName(project.clientName)}: ${pending.title}`
+                            : `With ${firstName(project.clientName)} · ${statusLabel(pending.status).toLowerCase()}`}
                         </p>
                       ) : canAsk && !composing ? (
                         <PrimaryButton
@@ -153,7 +168,7 @@ export function DrawingsPage() {
                           image={version.image}
                           initialTitle={`${drawing.title}, ${version.label}`}
                           initialPrompt={version.note}
-                          onCancel={() => setOpenKey(null)}
+                          onCancel={closeComposer}
                           onDone={(id) => {
                             setOpenKey(null);
                             setSentId(id);

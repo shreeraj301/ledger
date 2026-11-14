@@ -1,3 +1,4 @@
+import { NotFound } from "@/components/ledger/dead-link";
 import { useLedgerReady } from "@/components/ledger/ready";
 import { THEME_BOOT } from "@/components/ledger/theme";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
@@ -28,6 +29,7 @@ export const Route = createRootRoute({
     ],
   }),
   component: RootComponent,
+  notFoundComponent: NotFound,
 });
 
 function RootComponent() {

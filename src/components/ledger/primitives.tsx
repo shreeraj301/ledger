@@ -1,4 +1,4 @@
-import { useState, type Ref } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { clsx } from "clsx";
 import { dotClass, statusLabel } from "@/lib/ledger/format";
@@ -7,25 +7,44 @@ export function cx(...parts: Array<string | false | null | undefined>) {
   return clsx(parts);
 }
 
-export function StatusMark({ status }: { status: string }) {
+export function StatusMark({ status, label }: { status: string; label?: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm text-ink">
       <span className={cx("size-1.5 shrink-0 rounded-full", dotClass(status))} aria-hidden />
-      {statusLabel(status)}
+      {label ?? statusLabel(status)}
     </span>
   );
 }
 
+/**
+ * Sample photos ship in two smaller widths beside the original (name-480.jpg, name-1200.jpg).
+ * `sizes` says how wide the photo is drawn, so a 56px thumbnail loads the 480 copy and a full-width sheet the 1200 one.
+ */
 export function Photo({
   src,
   alt,
   className,
+  sizes = "12rem",
+  eager = false,
 }: {
   src: string;
   alt: string;
   className?: string;
+  sizes?: string;
+  eager?: boolean;
 }) {
-  return <img src={src} alt={alt} className={cx("bg-surface object-cover ring-1 ring-hairline", className)} />;
+  const sized = /^\/photos\/[a-z-]+\.jpg$/.test(src);
+  return (
+    <img
+      src={sized ? src.replace(".jpg", "-1200.jpg") : src}
+      srcSet={sized ? `${src.replace(".jpg", "-480.jpg")} 480w, ${src.replace(".jpg", "-1200.jpg")} 1200w` : undefined}
+      sizes={sized ? sizes : undefined}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      alt={alt}
+      className={cx("bg-surface object-cover ring-1 ring-hairline", className)}
+    />
+  );
 }
 
 export function Field({
@@ -69,6 +88,9 @@ export const fieldClass =
 export const areaClass =
   "min-h-32 w-full rounded-sm border border-hairline bg-canvas px-3 py-3 text-base text-ink outline-none placeholder:text-muted-soft focus:border-ink aria-[invalid=true]:border-error";
 
+export const primaryClass =
+  "inline-flex h-12 items-center justify-center px-6 text-base font-medium text-on-primary bg-primary transition-[background-color,transform] duration-[120ms] ease-[var(--ease-instant)] hover:bg-primary-active active:scale-[0.98] disabled:bg-primary-soft disabled:text-muted disabled:active:scale-100";
+
 export function PrimaryButton({
   children,
   type = "button",
@@ -92,17 +114,16 @@ export function PrimaryButton({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={cx(
-        "inline-flex h-12 items-center justify-center px-6 text-base font-medium text-on-primary",
-        "bg-primary transition-[background-color,transform] duration-[120ms] ease-[var(--ease-instant)] hover:bg-primary-active active:scale-[0.98] disabled:bg-primary-soft disabled:active:scale-100",
-        pill ? "w-full rounded-full" : "rounded-sm",
-        className,
-      )}
+      className={cx(primaryClass, pill ? "w-full rounded-full" : "rounded-sm", className)}
     >
       {children}
     </button>
   );
 }
+
+/** The one secondary look: buttons, Copy link and the header's Client view all use it. */
+export const secondaryClass =
+  "inline-flex h-12 shrink-0 items-center justify-center rounded-sm border border-hairline bg-canvas px-5 text-sm font-medium text-ink hover:bg-surface disabled:opacity-60";
 
 export function SecondaryButton({
   children,
@@ -111,6 +132,7 @@ export function SecondaryButton({
   className,
   disabled,
   expanded,
+  buttonRef,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
@@ -118,17 +140,16 @@ export function SecondaryButton({
   className?: string;
   disabled?: boolean;
   expanded?: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
 }) {
   return (
     <button
+      ref={buttonRef}
       type={type}
       onClick={onClick}
       disabled={disabled}
       aria-expanded={expanded}
-      className={cx(
-        "inline-flex h-12 items-center justify-center rounded-sm border border-hairline bg-canvas px-5 text-base text-ink hover:bg-surface disabled:opacity-60",
-        className,
-      )}
+      className={cx(secondaryClass, className)}
     >
       {children}
     </button>
@@ -145,11 +166,7 @@ export function QuietButton({
   type?: "button" | "submit";
 }) {
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      className="inline-flex h-12 items-center justify-center rounded-sm border border-hairline bg-canvas px-5 text-base text-ink hover:bg-surface"
-    >
+    <button type={type} onClick={onClick} className={secondaryClass}>
       {children}
     </button>
   );
@@ -200,10 +217,13 @@ export function CopyLink({ requestId }: { requestId: string }) {
             setState("shown");
           }
         }}
-        className="inline-flex h-12 items-center justify-center rounded-sm border border-hairline bg-canvas px-4 text-sm font-medium text-ink hover:bg-surface"
+        className={secondaryClass}
       >
         {state === "copied" ? "Link copied" : "Copy link"}
       </button>
+      <span className="sr-only" role="status">
+        {state === "copied" ? "Approval link copied." : ""}
+      </span>
       {state === "shown" ? (
         <input
           readOnly
@@ -227,4 +247,12 @@ export function OpenClient({ requestId, label = "Open client view" }: { requestI
       {label}
     </Link>
   );
+}
+
+/** Gives each page its own tab title, most specific part first: "Drawings · Mehta residence, Pune · Ledger". */
+export function usePageTitle(...parts: Array<string | undefined>) {
+  const title = [...parts.filter(Boolean), "Ledger"].join(" · ");
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 }

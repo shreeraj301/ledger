@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { parseFee } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
 import type { RequestKind } from "@/lib/ledger/types";
@@ -51,6 +51,11 @@ export function RequestComposer({
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const feeRef = useRef<HTMLInputElement>(null);
   const phaseRef = useRef<HTMLSelectElement>(null);
+
+  // The button that opened this form is gone once it renders, so focus starts on the first field.
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
 
   const lockedPhase = phases.find((p) => p.id === phaseId);
 
@@ -207,8 +212,13 @@ export function RequestComposer({
 }
 
 export function SentNote({ requestId }: { requestId: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // The form that was submitted is gone; land focus on the confirmation so the next step is the next Tab.
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
   return (
-    <div className="mt-4 rounded-md bg-surface px-4 py-4">
+    <div ref={ref} tabIndex={-1} role="status" className="mt-4 rounded-md bg-surface px-4 py-4 outline-none">
       <p className="text-base font-medium text-ink">Sent. This is the link they open. No account.</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <CopyLink requestId={requestId} />

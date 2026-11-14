@@ -16,18 +16,23 @@ const when = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
 });
 
+// Fees are whole rupees: show paise only when an amount actually has them.
 const rupee = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
+  minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
 
+// en-IN writes September as "Sept"; every other month is three letters, so match them.
+const threeLetterMonths = (text: string) => text.replace(/\bSept\b/, "Sep");
+
 export function formatDay(iso: string) {
-  return day.format(new Date(iso));
+  return threeLetterMonths(day.format(new Date(iso)));
 }
 
 export function formatWhen(iso: string) {
-  return when.format(new Date(iso));
+  return threeLetterMonths(when.format(new Date(iso)));
 }
 
 export function inr(amount: number) {

@@ -1,28 +1,43 @@
 import { Link } from "@tanstack/react-router";
-import { firstName, formatDay, kindLabel } from "@/lib/ledger/format";
+import { firstName, formatDay, inr, kindLabel } from "@/lib/ledger/format";
 import { useProjectData } from "@/lib/ledger/use-project";
 import { StudioShell } from "./shell";
 import { CopyLink, Photo, StatusMark, cx } from "./primitives";
 
 export function TimelinePage() {
-  const { project, phases, drawings, requests } = useProjectData();
+  const { project, phases, drawings, requests, invoices } = useProjectData();
 
   if (!project) return null;
 
   const current = phases.find((p) => p.status === "current");
   const waiting = requests.filter((r) => r.status === "pending");
   const who = firstName(project.clientName);
+  const due = invoices.filter((inv) => inv.status === "due").reduce((sum, inv) => sum + inv.amount, 0);
   const underway = (name: string) => (/s$/i.test(name) ? `${name} are underway` : `${name} is underway`);
+  const waitingLine =
+    waiting.length === 0
+      ? `Nothing is waiting on ${who}`
+      : `${waiting.length === 1 ? "1 thing is" : `${waiting.length} things are`} waiting on ${who}`;
   const lede = current
-    ? waiting.length === 0
-      ? `${underway(current.name)}. Nothing is waiting on ${who}.`
-      : waiting.length === 1
-        ? `${underway(current.name)}. 1 thing is waiting on ${who}.`
-        : `${underway(current.name)}. ${waiting.length} things are waiting on ${who}.`
+    ? `${underway(current.name)}. ${waitingLine}${due > 0 ? `, and ${inr(due)} is due` : ""}.`
     : "Every phase on this project is closed.";
+  const place = [project.location, project.household].filter(Boolean).join(" · ");
+
+  // Who and where sit with the title, so the page opens on the project and then goes straight to what is waiting.
+  const identity = (
+    <figure className="flex items-center gap-4">
+      {project.cover ? (
+        <Photo src={project.cover} alt="" eager sizes="7rem" className="aspect-[3/2] w-28 shrink-0 rounded-sm" />
+      ) : null}
+      <figcaption className="min-w-0 text-sm">
+        <span className="block text-ink">{project.typology}</span>
+        {place ? <span className="mt-1 block text-body">{place}</span> : null}
+      </figcaption>
+    </figure>
+  );
 
   return (
-    <StudioShell title={project.name} lede={lede}>
+    <StudioShell title={project.name} lede={lede} aside={identity}>
       <section>
         <h2 className="font-display text-title font-medium">Waiting on {who}</h2>
         {waiting.length === 0 ? (
@@ -31,12 +46,11 @@ export function TimelinePage() {
           <ul className="mt-5 space-y-3">
             {waiting.map((req) => (
               <li key={req.id} className="rounded-lg bg-surface p-3 sm:p-4">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                   <Link
                     to="/approve/$requestId"
                     params={{ requestId: req.id }}
-                    aria-label={`${req.title}, waiting on ${who}`}
-                    className="group grid flex-1 grid-cols-1 items-center gap-4 sm:grid-cols-[11rem_1fr]"
+                    className="group grid flex-1 grid-cols-[6rem_1fr] items-center gap-4 sm:grid-cols-[11rem_1fr]"
                   >
                     {req.image ? (
                       <Photo
@@ -49,38 +63,22 @@ export function TimelinePage() {
                     )}
                     <div className="min-w-0">
                       <StatusMark status={req.status} />
-                      <p className="mt-2 font-display text-lg font-medium text-ink">{req.title}</p>
+                      <p className="mt-1 font-display text-lg leading-snug font-medium text-ink sm:mt-2">{req.title}</p>
                       <p className="mt-1 text-sm text-body">
                         {phases.find((p) => p.id === req.phaseId)?.name} · {kindLabel(req.kind, req.outOfScope)} ·{" "}
                         {formatDay(req.createdAt)}
                       </p>
                     </div>
                   </Link>
-                  <CopyLink requestId={req.id} />
+                  <div className="pl-28 sm:pl-0">
+                    <CopyLink requestId={req.id} />
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </section>
-
-      <figure className="mt-10">
-        {project.cover ? (
-          <Photo
-            src={project.cover}
-            alt=""
-            className="aspect-[21/9] max-h-56 w-full rounded-lg object-cover"
-          />
-        ) : (
-          <div className="aspect-[21/9] max-h-56 w-full rounded-lg bg-surface" />
-        )}
-        <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-          <span className="text-ink">{project.typology}</span>
-          <span className="text-body">
-            {project.location} · {project.household}
-          </span>
-        </figcaption>
-      </figure>
 
       <section className="mt-16">
         <h2 className="font-display text-title font-medium">Phases</h2>

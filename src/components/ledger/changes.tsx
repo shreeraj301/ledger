@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatDay, inr } from "@/lib/ledger/format";
 import { useProjectData } from "@/lib/ledger/use-project";
 import { RequestComposer, SentNote } from "./composer";
-import { CopyLink, OpenClient, Photo, SecondaryButton, StatusMark } from "./primitives";
+import { CopyLink, OpenClient, Photo, PrimaryButton, StatusMark } from "./primitives";
 import { StudioShell } from "./shell";
 
 export function ChangesPage() {
@@ -10,6 +10,7 @@ export function ChangesPage() {
   const changes = requests.filter((r) => r.kind === "change");
   const [open, setOpen] = useState(false);
   const [sentId, setSentId] = useState<string | null>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
 
   if (!project) return null;
 
@@ -19,20 +20,24 @@ export function ChangesPage() {
       lede="Work outside the agreed scope is written down with a fee, before anyone says yes."
     >
       {open ? null : (
-        <SecondaryButton
+        <PrimaryButton
+          buttonRef={openRef}
           onClick={() => {
             setOpen(true);
             setSentId(null);
           }}
         >
           Record a change
-        </SecondaryButton>
+        </PrimaryButton>
       )}
       {open ? (
         <RequestComposer
           projectId={project.id}
           kind="change"
-          onCancel={() => setOpen(false)}
+          onCancel={() => {
+            setOpen(false);
+            requestAnimationFrame(() => openRef.current?.focus());
+          }}
           onDone={(id) => {
             setOpen(false);
             setSentId(id);
@@ -60,7 +65,7 @@ export function ChangesPage() {
                   {req.timeImpact ? <p className="mt-1 text-base text-body">{req.timeImpact}</p> : null}
                   <p className="mt-4 max-w-2xl text-base text-body">{req.prompt}</p>
                   {req.image ? (
-                    <Photo src={req.image} alt="" className="mt-5 aspect-[3/2] w-full max-w-xl rounded-md" />
+                    <Photo src={req.image} alt="" sizes="(min-width: 640px) 36rem, 100vw" className="mt-5 aspect-[3/2] w-full max-w-xl rounded-md" />
                   ) : null}
                   <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <StatusMark status={req.status} />
@@ -69,7 +74,7 @@ export function ChangesPage() {
                     </span>
                     {invoice ? (
                       <span className="text-sm text-muted">
-                        {invoice.number} · {invoice.status === "draft" ? "Draft, not sent yet" : invoice.status === "due" ? "Now due" : "Paid"}
+                        {invoice.number} · {invoice.status === "draft" ? "Draft until they agree" : invoice.status === "due" ? "Now due" : "Paid"}
                       </span>
                     ) : null}
                   </div>

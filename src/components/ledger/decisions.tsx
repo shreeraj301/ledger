@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatWhen, sourceLabel } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
 import { useProjectData } from "@/lib/ledger/use-project";
@@ -10,7 +10,7 @@ const FILTERS: Array<{ id: "all" | DecisionStatus; label: string }> = [
   { id: "all", label: "All" },
   { id: "approved", label: "Approved" },
   { id: "pending", label: "Waiting" },
-  { id: "change_requested", label: "Changes" },
+  { id: "change_requested", label: "Change requested" },
   { id: "noted", label: "Noted" },
 ];
 
@@ -29,6 +29,16 @@ export function DecisionsPage() {
   const [discarding, setDiscarding] = useState(false);
   const actorRef = useRef<HTMLSelectElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const [added, setAdded] = useState("");
+
+  // Opening the paste form moves focus into it; closing it hands focus back to the button that opened it.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (openPaste) messageRef.current?.focus();
+    else if (wasOpen.current) openRef.current?.focus();
+    wasOpen.current = openPaste;
+  }, [openPaste]);
 
   const people = project
     ? [
@@ -68,15 +78,20 @@ export function DecisionsPage() {
     >
       <div>
         <SecondaryButton
+          buttonRef={openRef}
           expanded={openPaste}
           disabled={openPaste}
           onClick={() => {
             setOpenPaste(true);
             setDiscarding(false);
+            setAdded("");
           }}
         >
           Add from WhatsApp
         </SecondaryButton>
+        <p role="status" className={cx("text-sm text-ink", added ? "mt-3" : "sr-only")}>
+          {added}
+        </p>
         {openPaste ? (
           <form
             className="mt-4 rounded-lg border border-hairline bg-surface p-4 md:p-6"
@@ -106,9 +121,7 @@ export function DecisionsPage() {
               setError("");
               setDiscarding(false);
               setOpenPaste(false);
-              requestAnimationFrame(() => {
-                document.getElementById("decision-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
-              });
+              setAdded(`${speaker.name}'s message is on the record.`);
             }}
           >
             <div className="flex items-start justify-between gap-4">
@@ -274,7 +287,11 @@ export function DecisionsPage() {
 
       <ul id="decision-list" className="mt-6 divide-y divide-hairline border-t border-hairline">
         {visible.length === 0 ? (
-          <li className="py-8 text-base text-body">Nothing in the record matches that.</li>
+          <li className="py-8 text-base text-body">
+            {decisions.length === 0
+              ? "Nothing on the record yet. Send something for approval, or add a WhatsApp message."
+              : "Nothing in the record matches that."}
+          </li>
         ) : (
           visible.map((decision) => {
             const phase = phases.find((p) => p.id === decision.phaseId);
@@ -292,7 +309,7 @@ export function DecisionsPage() {
                     </time>
                   </div>
                   <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.title}</h2>
-                  <p className="mt-1 text-sm text-body">{decision.body}</p>
+                  {decision.body !== decision.title ? <p className="mt-1 text-sm text-body">{decision.body}</p> : null}
                   <p className="mt-2 text-sm text-muted">
                     {decision.actor} · {decision.actorRole === "client" ? "Client" : "Architect"}
                     {phase ? ` · ${phase.name}` : ""}

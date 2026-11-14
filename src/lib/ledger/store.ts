@@ -340,7 +340,9 @@ export const useLedger = create<LedgerState>()(
         });
         const invoices = [...state.invoices];
         if (input.kind === "change" && input.feeImpact && input.feeImpact > 0) {
-          const n = invoices.filter((inv) => inv.projectId === input.projectId).length + 1;
+          // Next number after the highest one on this project, so a new invoice never reuses or undercuts an old number.
+          const n =
+            Math.max(0, ...invoices.filter((inv) => inv.projectId === input.projectId).map((inv) => Number(inv.number.replace(/\D/g, "")) || 0)) + 1;
           const invoice: Invoice = {
             id: uid("inv"),
             projectId: input.projectId,

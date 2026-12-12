@@ -6,43 +6,12 @@ import { useProjectData } from "@/lib/ledger/use-project";
 import { Photo, PrimaryButton, SecondaryButton, SkipLink, StatusMark, areaClass, cx, fieldClass, secondaryClass, usePageTitle } from "./primitives";
 import { ThemeToggle } from "./theme";
 
-function ClientFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <SkipLink />
-      <main id="content" tabIndex={-1} className="mx-auto min-h-screen w-full max-w-lg px-5 pb-28 pt-6 outline-none">
-        {children}
-      </main>
-    </div>
-  );
+import { Logo } from "./shell";
+function ClientFrame({children}:{children:React.ReactNode}){return <><SkipLink/><main className="client" id="content" tabIndex={-1}>{children}</main></>}
+function BrokenLink({what}:{what:string}){
+ usePageTitle("Link not found");
+ return <ClientFrame><Logo/><h1>Link unavailable</h1><p>{what} Ask your architect for a new link.</p></ClientFrame>
 }
-
-function ClientMark({ note }: { note?: string }) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="font-display text-lg leading-none tracking-tight">Ledger</p>
-        {note ? <p className="mt-2 text-sm text-muted">{note}</p> : null}
-      </div>
-      <ThemeToggle />
-    </div>
-  );
-}
-
-/** A shared link that no longer matches anything: say so plainly and say what to do next. */
-function BrokenLink({ what }: { what: string }) {
-  usePageTitle("Link not found");
-  return (
-    <ClientFrame>
-      <ClientMark />
-      <h1 className="mt-10 font-display text-title font-medium">This link doesn’t open anything</h1>
-      <p className="mt-3 text-base text-body">
-        {what} Ask your architect to send the link again; it may have been replaced by a newer one.
-      </p>
-    </ClientFrame>
-  );
-}
-
 export function ClientHome({ projectId }: { projectId: string }) {
   const { project, phases, requests, decisions: allDecisions } = useProjectData(projectId);
   const decisions = allDecisions
@@ -58,74 +27,20 @@ export function ClientHome({ projectId }: { projectId: string }) {
   const current = phases.find((p) => p.status === "current");
   const waiting = requests.filter((r) => r.status === "pending" || r.status === "change_requested");
 
-  return (
-    <ClientFrame>
-      <ClientMark note="Shared with you · no account needed" />
-      {project.cover ? (
-        <Photo src={project.cover} alt={project.name} eager sizes="(min-width: 512px) 30rem, 100vw" className="mt-6 aspect-[4/3] w-full rounded-lg" />
-      ) : null}
-      <h1 className="mt-5 font-display text-display font-medium">{project.name}</h1>
-      <p className="mt-2 text-base text-body">
-        {project.location ? `${project.location}. ` : ""}
-        {project.architect ? `${project.architect} at ${project.firm}` : project.firm} is keeping this record with {project.household}.
-      </p>
-
-      {current ? (
-        <section className="mt-10">
-          <p className="text-sm text-muted">Where things stand</p>
-          <div className="mt-2 flex items-center gap-2">
-            <span className="size-2 rounded-full bg-primary" aria-hidden />
-            <h2 className="font-display text-title font-medium">{current.name}</h2>
-          </div>
-          <p className="mt-2 text-base text-body">{current.clientRole}</p>
-          <p className="mt-2 text-sm text-muted">
-            {firstName(project.architect)} will see your answer on this record.
-          </p>
-        </section>
-      ) : null}
-
-      <section className="mt-10">
-        <h2 className="font-display text-xl font-medium">For you</h2>
-        {waiting.length === 0 ? (
-          <p className="mt-3 text-base text-body">Nothing is waiting. You’re up to date.</p>
-        ) : (
-          <ul className="mt-4 space-y-6">
-            {waiting.map((req) => (
-              <li key={req.id}>
-                <Link to="/approve/$requestId" params={{ requestId: req.id }} className="block">
-                  {req.image ? (
-                    <Photo src={req.image} alt="" sizes="(min-width: 512px) 30rem, 100vw" className="aspect-[3/2] w-full rounded-md" />
-                  ) : null}
-                  <div className="mt-3">
-                    <StatusMark status={req.status} />
-                    <p className="mt-2 font-display text-lg font-medium">{req.title}</p>
-                    <p className="mt-1 text-sm text-muted">{kindLabel(req.kind, req.outOfScope)}</p>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-12">
-        <h2 className="font-display text-xl font-medium">Recently on the record</h2>
-        <ul className="mt-4 divide-y divide-hairline border-t border-hairline">
-          {decisions.map((decision) => (
-            <li key={decision.id} className="py-4">
-              <p className="text-base font-medium">{decision.title}</p>
-              <p className="mt-1 text-sm text-body">{decision.body}</p>
-              <p className="mt-2 text-sm text-muted">
-                {sourceLabel(decision.source)} · {formatDay(decision.createdAt)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </ClientFrame>
-  );
+ return <ClientFrame>
+ <header className="between"><Logo/><ThemeToggle/></header>
+ <section className="hero">{project.cover&&<Photo src={project.cover} alt="" sizes="540px" eager/>}<div><span className="eyebrow">{project.location}</span><h1>{project.shortName.split(",")[0]}</h1></div></section>
+ <small>Shared by {project.architect||project.firm} · No account needed</small>
+ {current&&<div className="impact"><small>Current phase</small><h2>{current.name}</h2><p>{current.clientRole}</p></div>}
+ <h2>For you</h2>
+ {!waiting.length&&<p className="empty">You’re up to date.</p>}
+ {waiting.map(r=><div key={r.id} className="request"><Link to="/approve/$requestId" params={{requestId:r.id}}>
+ {r.image&&<Photo src={r.image} alt=""/>}<div><small>{kindLabel(r.kind)} {r.feeImpact? " · "+inr(r.feeImpact):""}</small><h3>{r.title}</h3><StatusMark status={r.status}/></div></Link></div>)}
+ <h2 className="recent">Recently on the record</h2>
+ {decisions.map(d=><article key={d.id} className="invoice"><small>{sourceLabel(d.source)} · {formatDay(d.createdAt)}</small><h3>{d.title}</h3><p>{d.actor} · {d.body}</p>{d.requestId&&<Link className="more" to="/approve/$requestId" params={{requestId:d.requestId}}>View decision ↗</Link>}</article>)}
+ {!decisions.length&&<p className="empty">Nothing recorded yet.</p>}
+ </ClientFrame>
 }
-
 export function ApprovalPage({ requestId }: { requestId: string }) {
   const requests = useLedger((s) => s.requests);
   const projects = useLedger((s) => s.projects);
@@ -174,7 +89,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setConfirming(false);
-        approveRef.current?.focus();
+        requestAnimationFrame(()=>approveRef.current?.focus());
       }
     };
     window.addEventListener("keydown", onKey);
@@ -206,19 +121,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
 
   return (
     <ClientFrame>
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link
-            to="/client/$projectId"
-            params={{ projectId: project.id }}
-            className="font-display text-lg leading-none tracking-tight"
-          >
-            Ledger
-          </Link>
-          <p className="mt-2 text-sm text-muted">Shared with you</p>
-        </div>
-        <ThemeToggle />
-      </header>
+      <header className="between"><Link to="/client/$projectId" params={{projectId:project.id}}><Logo/></Link><ThemeToggle/></header>
 
       {/* The thing being decided is the largest text on the page; the project and phase sit above it as context. */}
       <p className="mt-10 text-sm text-muted">
@@ -226,21 +129,10 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         {phase?.status === "current" ? ", current phase" : ""}
       </p>
       <h1 className="mt-2 font-display text-display font-medium tracking-tight">{req.title}</h1>
-      <p className="mt-3 text-base text-body">{req.prompt}</p>
-
-      {req.kind === "change" && req.prompt.length <= 180 ? (
-        <div className="mt-6 rounded-md bg-surface px-4 py-5">
-          <p className="text-sm font-medium text-ink">This sits outside the agreed scope</p>
-          {typeof req.feeImpact === "number" ? (
-            <p className="mt-3 font-display text-title font-medium tabular-nums">{inr(req.feeImpact)}</p>
-          ) : null}
-          {req.timeImpact ? <p className="mt-2 text-base text-body">{req.timeImpact}</p> : null}
-          <p className="mt-3 text-sm text-muted">Added to your fee only if you agree. It is not part of the original fee.</p>
-        </div>
-      ) : null}
+      <p className="prompt">{req.prompt}</p>
 
       {req.options && req.options.length > 0 ? (
-        <ul className="mt-6 space-y-4">
+        <ul className="choices">
           {req.options.map((option) => {
             const selected = (req.selectedOptionId || optionId) === option.id;
             const locked = req.status !== "pending";
@@ -248,7 +140,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
               <li key={option.id}>
                 <button
                   type="button"
-                  disabled={locked}
+                  disabled={locked} aria-pressed={selected}
                   onClick={() => {
                     setOptionId(option.id);
                     setError("");
@@ -271,14 +163,15 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
           })}
         </ul>
       ) : hero ? (
-        <Photo src={hero} alt={req.title} eager sizes="(min-width: 512px) 30rem, 100vw" className="mt-6 aspect-[3/2] w-full rounded-md" />
+        <Photo src={hero} alt={req.title} eager sizes="(min-width: 512px) 30rem, 100vw" className="clientHero" />
       ) : null}
 
+      {req.kind==="change"&&<div className="impact"><small>{req.outOfScope?"Outside the agreed scope":"Change fee"}</small><span className="amount">{inr(req.feeImpact??0)}</span><p>{req.timeImpact}</p>{req.status==="pending"&&<small>This fee is added only if you agree.</small>}</div>}
       {req.status === "approved" ? (
-        <div ref={resultRef} tabIndex={-1} className="mt-8 outline-none">
+        <div ref={resultRef} tabIndex={-1} className="response">
           <StatusMark status="approved" label={req.kind === "change" ? "Agreed" : undefined} />
           <p className="mt-3 text-base text-ink">
-            Saved. {firstName(project.architect)} can see this.
+            Your response is on the record.
           </p>
           <p className="mt-1 text-sm text-muted">
             {req.decidedBy ?? firstName(project.clientName)} {req.kind === "change" ? "agreed to this change" : "approved this"}
@@ -286,29 +179,19 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
           </p>
         </div>
       ) : req.status === "change_requested" ? (
-        <div ref={resultRef} tabIndex={-1} className="mt-8 outline-none">
+        <div ref={resultRef} tabIndex={-1} className="response">
           <StatusMark status="change_requested" />
           {req.changeNote ? <p className="mt-3 text-base text-body">{req.changeNote}</p> : null}
           <p className="mt-2 text-sm text-muted">
             {req.decidedAt ? `${formatWhen(req.decidedAt)} · ` : ""}
-            {firstName(project.architect)} can revise and send it again.
+            {firstName(project.architect||project.firm)} can revise and send it again.
           </p>
         </div>
       ) : (
-        <div className={cx("mt-8", req.prompt.length > 180 && "sticky bottom-3 z-10 -mx-5 bg-canvas px-5 pb-3 pt-3")}>
-          {req.kind === "change" && req.prompt.length > 180 ? (
-            <div className="mb-3 rounded-md bg-surface px-4 py-5">
-              <p className="text-sm font-medium text-ink">This sits outside the agreed scope</p>
-              {typeof req.feeImpact === "number" ? (
-                <p className="mt-3 font-display text-title font-medium tabular-nums">{inr(req.feeImpact)}</p>
-              ) : null}
-              {req.timeImpact ? <p className="mt-2 text-base text-body">{req.timeImpact}</p> : null}
-              <p className="mt-3 text-sm text-muted">Added to your fee only if you agree. It is not part of the original fee.</p>
-            </div>
-          ) : null}
+        <div className="respond">
           {confirming ? (
             <form
-              className="rounded-md bg-surface p-5 motion-safe:animate-none"
+              className="confirm"
               style={{ animation: "ledger-sheet 200ms var(--ease-state)" }}
               onSubmit={(event) => {
                 event.preventDefault();
@@ -345,7 +228,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                   onClick={() => {
                     setConfirming(false);
                     setError("");
-                    approveRef.current?.focus();
+                    requestAnimationFrame(()=>approveRef.current?.focus());
                   }}
                 >
                   Back
@@ -444,7 +327,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
 
       <footer className="mt-12 border-t border-hairline pt-6">
         <p className="text-sm text-body">
-          Sent by {project.architect}, {project.firm}
+          Sent by {[project.architect, project.firm].filter(Boolean).join(", ")}
         </p>
         <p className="mt-1 text-sm text-body">{formatDay(req.createdAt)}</p>
         <Link

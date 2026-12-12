@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatWhen, sourceLabel } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
@@ -21,6 +22,16 @@ export function DecisionsPage() {
   const [query, setQuery] = useState("");
   const [phaseId, setPhaseId] = useState("all");
   const [status, setStatus] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const cacheKey="ledger-filters-"+project?.id;
+  const restored=useRef(false);
+  useEffect(()=>{
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(cacheKey)||"null");
+      if(saved&&!location.hash){setQuery(saved.query);setPhaseId(saved.phaseId);setStatus(saved.status)}
+    } catch { /* Optional tab preferences */ }
+    restored.current=true;
+  },[cacheKey]);
+  useEffect(()=>{if(restored.current)try{sessionStorage.setItem(cacheKey,JSON.stringify({query,phaseId,status}))}catch{ /* Private browsing */ }},[query,phaseId,status,cacheKey]);
   const [message, setMessage] = useState("");
   const [actor, setActor] = useState("");
   const [notePhase, setNotePhase] = useState(phases.find((p) => p.status === "current")?.id ?? phases[0]?.id ?? "");
@@ -74,10 +85,7 @@ export function DecisionsPage() {
   return (
     <StudioShell
       title="Decisions"
-      lede="What was said, who said it, and whether it changed the work. WhatsApp counts, once it is written down."
-    >
-      <div>
-        <SecondaryButton
+      action={<SecondaryButton className="primary"
           buttonRef={openRef}
           expanded={openPaste}
           disabled={openPaste}
@@ -88,13 +96,14 @@ export function DecisionsPage() {
           }}
         >
           Add from WhatsApp
-        </SecondaryButton>
+        </SecondaryButton>}>
+<div>
         <p role="status" className={cx("text-sm text-ink", added ? "mt-3" : "sr-only")}>
           {added}
         </p>
         {openPaste ? (
           <form
-            className="mt-4 rounded-lg border border-hairline bg-surface p-4 md:p-6"
+            className="composer"
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
@@ -228,14 +237,14 @@ export function DecisionsPage() {
         ) : null}
       </div>
 
-      <div className="mt-10 flex flex-col gap-3">
+      <div className="filters">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search the record"
           aria-label="Search the record"
-          className="h-12 w-full rounded-sm border border-hairline bg-canvas px-4 text-base text-ink placeholder:text-muted-soft"
+          className="control"
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <select
@@ -251,30 +260,12 @@ export function DecisionsPage() {
               </option>
             ))}
           </select>
-          <div className="hidden flex-wrap gap-2 sm:flex">
-            {FILTERS.map((item) => {
-              const on = status === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setStatus(item.id)}
-                  className={cx(
-                    "h-12 rounded-full px-4 text-sm font-medium",
-                    on ? "bg-ink text-canvas" : "border border-hairline bg-canvas text-ink hover:bg-surface",
-                  )}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+
           <select
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value as (typeof FILTERS)[number]["id"])}
-            className="h-12 rounded-sm border border-hairline bg-canvas px-4 text-sm text-ink sm:hidden"
+            className="h-12 rounded-sm border border-hairline bg-canvas px-4 text-sm text-ink"
           >
             {FILTERS.map((item) => (
               <option key={item.id} value={item.id}>
@@ -296,7 +287,7 @@ export function DecisionsPage() {
           visible.map((decision) => {
             const phase = phases.find((p) => p.id === decision.phaseId);
             return (
-              <li key={decision.id} className="flex gap-4 py-6">
+              <li key={decision.id} id={decision.id} className="record">
                 {decision.image ? (
                   <Photo src={decision.image} alt="" className="size-20 shrink-0 rounded-md" />
                 ) : null}
@@ -308,7 +299,7 @@ export function DecisionsPage() {
                       {formatWhen(decision.createdAt)}
                     </time>
                   </div>
-                  <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.title}</h2>
+                  <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.requestId?<Link className="textlink" to="/approve/$requestId" params={{requestId:decision.requestId}}>{decision.title} ↗</Link>:decision.title}</h2>
                   {decision.body !== decision.title ? <p className="mt-1 text-sm text-body">{decision.body}</p> : null}
                   <p className="mt-2 text-sm text-muted">
                     {decision.actor} · {decision.actorRole === "client" ? "Client" : "Architect"}

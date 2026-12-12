@@ -1,16 +1,15 @@
 import { useEffect, useState, type Ref } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { clsx } from "clsx";
-import { dotClass, statusLabel } from "@/lib/ledger/format";
+import { Link2, Check } from "lucide-react";
+import { statusLabel } from "@/lib/ledger/format";
 
 export function cx(...parts: Array<string | false | null | undefined>) {
-  return clsx(parts);
+  return parts.filter(Boolean).join(" ");
 }
 
 export function StatusMark({ status, label }: { status: string; label?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-ink">
-      <span className={cx("size-1.5 shrink-0 rounded-full", dotClass(status))} aria-hidden />
+    <span className={"status " + status}>
       {label ?? statusLabel(status)}
     </span>
   );
@@ -42,7 +41,7 @@ export function Photo({
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       alt={alt}
-      className={cx("bg-surface object-cover ring-1 ring-hairline", className)}
+      className={cx("photo", className)}
     />
   );
 }
@@ -82,15 +81,9 @@ export function Field({
   );
 }
 
-export const fieldClass =
-  "h-14 w-full rounded-sm border border-hairline bg-canvas px-3 text-base text-ink outline-none placeholder:text-muted-soft focus:border-ink aria-[invalid=true]:border-error";
-
-export const areaClass =
-  "min-h-32 w-full rounded-sm border border-hairline bg-canvas px-3 py-3 text-base text-ink outline-none placeholder:text-muted-soft focus:border-ink aria-[invalid=true]:border-error";
-
-export const primaryClass =
-  "inline-flex h-12 items-center justify-center px-6 text-base font-medium text-on-primary bg-primary transition-[background-color,transform] duration-[120ms] ease-[var(--ease-instant)] hover:bg-primary-active active:scale-[0.98] disabled:bg-primary-soft disabled:text-muted disabled:active:scale-100";
-
+export const fieldClass = "control";
+export const areaClass = "control area";
+export const primaryClass = "btn primary";
 export function PrimaryButton({
   children,
   type = "button",
@@ -122,8 +115,7 @@ export function PrimaryButton({
 }
 
 /** The one secondary look: buttons, Copy link and the header's Client view all use it. */
-export const secondaryClass =
-  "inline-flex h-12 shrink-0 items-center justify-center rounded-sm border border-hairline bg-canvas px-5 text-sm font-medium text-ink hover:bg-surface disabled:opacity-60";
+export const secondaryClass = "btn";
 
 export function SecondaryButton({
   children,
@@ -195,16 +187,21 @@ export function CopyLink({ requestId }: { requestId: string }) {
   const [state, setState] = useState<"idle" | "copied" | "shown">("idle");
   const [url, setUrl] = useState("");
 
+  useEffect(()=>{
+    if(state!=="copied")return;
+    const timer=window.setTimeout(()=>setState("idle"),2000);
+    return ()=>window.clearTimeout(timer)
+  },[state]);
   const resolve = () => {
     const href = router.buildLocation({
       to: "/approve/$requestId",
       params: { requestId },
     }).href;
-    return new URL(href, window.location.origin).toString();
+    return new URL(href, window.location.href).toString();
   };
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="copy">
       <button
         type="button"
         onClick={async () => {
@@ -217,9 +214,9 @@ export function CopyLink({ requestId }: { requestId: string }) {
             setState("shown");
           }
         }}
-        className={secondaryClass}
+        aria-label={state==="copied"?"Link copied":"Copy link"} className={secondaryClass}
       >
-        {state === "copied" ? "Link copied" : "Copy link"}
+        {state === "copied" ? <><Check/> Copied</> : <><Link2/> Copy link</>}
       </button>
       <span className="sr-only" role="status">
         {state === "copied" ? "Approval link copied." : ""}
@@ -242,7 +239,7 @@ export function OpenClient({ requestId, label = "Open client view" }: { requestI
     <Link
       to="/approve/$requestId"
       params={{ requestId }}
-      className="inline-flex h-12 items-center text-sm font-medium text-ink underline-offset-4 hover:underline"
+      className="more"
     >
       {label}
     </Link>

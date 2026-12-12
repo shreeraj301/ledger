@@ -65,7 +65,7 @@ export function RequestComposer({
 
   return (
     <form
-      className="mt-4 space-y-4 rounded-lg border border-hairline bg-surface p-4 md:p-6"
+      className="composer"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -204,7 +204,7 @@ export function RequestComposer({
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <PrimaryButton type="submit">{kind === "change" ? "Send the change" : "Send for approval"}</PrimaryButton>
+        <PrimaryButton type="submit">{kind === "change" ? "Create change request" : "Create approval link"}</PrimaryButton>
         {onCancel ? <QuietButton onClick={onCancel}>Cancel</QuietButton> : null}
       </div>
     </form>
@@ -219,7 +219,7 @@ export function SentNote({ requestId }: { requestId: string }) {
   }, []);
   return (
     <div ref={ref} tabIndex={-1} role="status" className="mt-4 rounded-md bg-surface px-4 py-4 outline-none">
-      <p className="text-base font-medium text-ink">Sent. This is the link they open. No account.</p>
+      <p className="text-base font-medium text-ink">Request ready. Share this link with your client.</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <CopyLink requestId={requestId} />
         <OpenClient requestId={requestId} />

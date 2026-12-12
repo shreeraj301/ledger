@@ -1,10 +1,10 @@
 import { Moon, Sun } from "lucide-react";
 import { cx } from "./primitives";
 
-const LIGHT = "#f6f3ee";
-const DARK = "#12110f";
+const LIGHT = "#fdfcf9";
+const DARK = "#191b1a";
 
-export const THEME_BOOT = `(function(){try{var t=localStorage.getItem("ledger-theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"${DARK}":"${LIGHT}");}catch(e){}})();`;
+export const THEME_BOOT = `(function(){try{var t=localStorage.getItem("ledger-theme");var d=t==="dark";var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"${DARK}":"${LIGHT}");}catch(e){}})();`;
 
 function paint(dark: boolean) {
   const root = document.documentElement;
@@ -21,7 +21,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => paint(!document.documentElement.classList.contains("dark"))}
       className={cx(
-        "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-canvas text-ink hover:bg-surface",
+        "icon theme",
         className,
       )}
     >

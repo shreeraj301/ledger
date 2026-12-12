@@ -39,6 +39,7 @@ export function Photo({
       srcSet={sized ? `${src.replace(".jpg", "-480.jpg")} 480w, ${src.replace(".jpg", "-1200.jpg")} 1200w` : undefined}
       sizes={sized ? sizes : undefined}
       loading={eager ? "eager" : "lazy"}
+      onLoad={e=>e.currentTarget.classList.add("loaded")}
       decoding="async"
       alt={alt}
       className={cx("photo", className)}
@@ -63,10 +64,10 @@ export function Field({
   const hintId = id && hint ? `${id}-hint` : undefined;
   return (
     <div>
-      <label className="block" htmlFor={id}>
-        <span className="mb-2 block text-sm font-medium text-ink">{label}</span>
+      <div className="fieldGroup">
+        <label htmlFor={id}>{label}</label>
         {children}
-      </label>
+      </div>
       {hint && !error ? (
         <p id={hintId} className="mt-2 text-sm text-body">
           {hint}
@@ -201,7 +202,7 @@ export function CopyLink({ requestId }: { requestId: string }) {
   };
 
   return (
-    <div className="copy">
+    <div className={"copy "+state}>
       <button
         type="button"
         onClick={async () => {
@@ -209,7 +210,7 @@ export function CopyLink({ requestId }: { requestId: string }) {
           setUrl(next);
           try {
             await navigator.clipboard.writeText(next);
-            setState("copied");
+            setState("copied");window.dispatchEvent(new CustomEvent("ledger-notice",{detail:"Approval link copied"}));
           } catch {
             setState("shown");
           }

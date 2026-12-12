@@ -11,24 +11,24 @@ function paint(dark: boolean) {
   root.classList.add("theme-ready");
   root.classList.toggle("dark", dark);
   root.style.colorScheme = dark ? "dark" : "light";
-  localStorage.setItem("ledger-theme", dark ? "dark" : "light");
+  try {localStorage.setItem("ledger-theme", dark ? "dark" : "light")} catch { /* Session only */ }
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? DARK : LIGHT);
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
-      type="button"
+      type="button" data-tip="Switch theme"
       onClick={() => paint(!document.documentElement.classList.contains("dark"))}
       className={cx(
         "icon theme",
         className,
       )}
     >
-      <Moon className="size-5 dark:hidden" strokeWidth={1.5} aria-hidden />
-      <Sun className="hidden size-5 dark:block" strokeWidth={1.5} aria-hidden />
-      <span className="sr-only dark:hidden">Switch to dark</span>
-      <span className="sr-only hidden dark:inline">Switch to light</span>
+      <Moon className="moon" strokeWidth={1.5} aria-hidden />
+      <Sun className="sun" strokeWidth={1.5} aria-hidden />
+      <span className="sr-only moon">Switch to dark</span>
+      <span className="sr-only sun">Switch to light</span>
     </button>
   );
 }

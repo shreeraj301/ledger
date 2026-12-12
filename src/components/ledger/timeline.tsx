@@ -1,3 +1,5 @@
+import { useCover } from "./studioTools";
+import { SlidersHorizontal } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowUpRight, Check, MapPin, Users, ArrowRight, FileText, ChevronRight } from "lucide-react";
@@ -9,24 +11,30 @@ import { CopyLink, Photo, StatusMark } from "./primitives";
 export function TimelinePage(){
  const {project,phases,drawings,requests,invoices,decisions}=useProjectData();
  const [selected,set]=useState("");
+ const [position,save]=useCover(project);
+ const [draft,edit]=useState<number|null>(null);
+ const changes=requests.filter(r=>r.status==="change_requested"&&(!r.versionId||!requests.some(next=>next.versionId===r.versionId&&next.status!=="change_requested")));
  if(!project)return null;
  const phase=phases.find(p=>p.id===selected);
  const waiting=requests.filter(r=>r.status==="pending");
  const recent=[...decisions].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,3);
  const due=invoices.filter(i=>i.status==="due").reduce((n,i)=>n+i.amount,0);
  return <StudioShell title="Overview">
- <section className="hero">
+ <section className="hero editable" style={{"--crop":(draft??position)+"%"} as React.CSSProperties}>
+ {project.cover&&<button className="adjust icon" aria-label="Reposition cover" data-tip="Reposition cover" onClick={()=>edit(draft===null?position:null)}><SlidersHorizontal/></button>}
  {project.cover&&<Photo src={project.cover} alt="" sizes="100vw" eager/>}
  <div><span className="eyebrow">{project.typology||"Project"}</span>
  <h1>{project.shortName.split(",")[0]}</h1>
  <div className="meta">{project.location&&<span><MapPin/>{project.location}</span>}<span><Users/>{project.household||project.clientName}</span></div></div>
  </section>
+ {draft!==null&&<div className="cropBar"><span>Cover position</span><input aria-label="Cover position" type="range" value={draft} onChange={e=>edit(+e.target.value)}/><button className="btn" onClick={()=>edit(null)}>Cancel</button><button className="btn primary" onClick={()=>{save(draft);edit(null)}}>Save</button></div>}
  <ol className={phases.length===1?"stages single":"stages"} aria-label="Project timeline">{phases.map((p,i)=><li key={p.id} className={p.status}>
  <button onClick={()=>set(p.id)} aria-current={p.status==="current"?"step":undefined}><span className="node">{p.status==="completed"?<Check/>:i+1}</span>
  <span>{p.name}<small>{p.status==="current"?"In progress":p.span||"Upcoming"}</small></span></button></li>)}</ol>
  <div className="split">
- <section><div className="between sectionTitle"><h2>Waiting on {firstName(project.clientName)} <sup>{waiting.length}</sup></h2></div>
- {waiting.length===0&&<p className="empty">All caught up. New requests will appear here.</p>}
+ <section>{changes.length>0&&<div className="followUp"><h2>Needs your revision</h2>{changes.map(r=><Link key={r.id} className="rowlink" to={r.drawingId?"/drawings":"/changes"} hash={r.drawingId||r.id}><span>{r.title}<small>{r.changeNote}</small></span><ArrowRight/></Link>)}</div>}<div className="between sectionTitle"><h2>Waiting on {firstName(project.clientName)} <sup>{waiting.length}</sup></h2></div>
+ {waiting.length===0&&!changes.length&&<p className="empty">All caught up. New requests will appear here.</p>}
+ {waiting.length===0&&changes.length>0&&<p className="empty">No requests waiting on the client.</p>}
  {waiting.map(r=><div className="request" key={r.id}>
  <Link to="/approve/$requestId" params={{requestId:r.id}}>
  {r.image?<Photo src={r.image} alt=""/>:<span className="fallback"><FileText/></span>}
@@ -41,7 +49,14 @@ export function TimelinePage(){
  <dl>{[["Client",project.household||project.clientName],[project.architect?"Architect":"Studio",project.architect||project.firm],["Drawings",drawings.length+" sheets"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
  <Link to="/billing" className="dueBox"><div><small>Due now</small><strong>{inr(due)}</strong></div><ArrowUpRight/></Link></section></div>
  {phase&&<Modal title={phase.name} close={()=>set("")}><StatusMark status={phase.status}/><p>{phase.span}</p><p>{phase.clientRole}</p>
+ {drawings.some(d=>d.phaseId===phase.id)&&<h3 className="kicker groupHead">Sheets</h3>}
  {drawings.filter(d=>d.phaseId===phase.id).map(d=><Link key={d.id} className="rowlink" to="/drawings" hash={d.id}>{d.sheet} · {d.title}<ChevronRight/></Link>)}
- {requests.filter(r=>r.phaseId===phase.id).map(r=><Link className="rowlink" key={r.id} to="/approve/$requestId" params={{requestId:r.id}}>{r.title}<StatusMark status={r.status}/></Link>)}</Modal>}
+ {requests.some(r=>r.phaseId===phase.id)&&<h3 className="kicker groupHead">Approvals</h3>}
+ {requests.filter(r=>r.phaseId===phase.id).map(r=><Link className="rowlink" key={r.id} to="/approve/$requestId" params={{requestId:r.id}}>{r.title}<StatusMark status={r.status}/></Link>)}
+ {decisions.some(d=>d.phaseId===phase.id&&!d.requestId)&&<h3 className="kicker groupHead">Notes</h3>}
+ {decisions.filter(d=>d.phaseId===phase.id&&!d.requestId).map(d=><Link key={d.id} to="/decisions" hash={d.id} className="rowlink">{d.title}<ChevronRight/></Link>)}
+ {invoices.some(i=>i.phaseId===phase.id)&&<h3 className="kicker groupHead">Fees</h3>}
+ {invoices.filter(i=>i.phaseId===phase.id).map(i=><Link key={i.id} to="/billing" hash={i.id} className="rowlink"><span>{i.number} · {inr(i.amount)}</span><StatusMark status={i.status}/></Link>)}
+ </Modal>}
  </StudioShell>
 }

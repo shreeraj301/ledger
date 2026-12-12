@@ -1,3 +1,4 @@
+import { Picker, phaseItems } from "./picker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseFee } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
@@ -50,7 +51,7 @@ export function RequestComposer({
   const titleRef = useRef<HTMLInputElement>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const feeRef = useRef<HTMLInputElement>(null);
-  const phaseRef = useRef<HTMLSelectElement>(null);
+  const phaseRef = useRef<HTMLButtonElement>(null);
 
   // The button that opened this form is gone once it renders, so focus starts on the first field.
   useEffect(() => {
@@ -131,24 +132,8 @@ export function RequestComposer({
         <p className="text-sm text-body">Phase · {lockedPhase.name}</p>
       ) : (
         <Field label="Phase" id="change-phase" error={errors.phase}>
-          <select
-            id="change-phase"
-            ref={phaseRef}
-            className={fieldClass}
-            value={phase}
-            aria-invalid={Boolean(errors.phase)}
-            aria-describedby={errors.phase ? "change-phase-error" : undefined}
-            onChange={(e) => {
-              setPhase(e.target.value);
-              if (e.target.value) clear("phase");
-            }}
-          >
-            {phases.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+          <Picker label="Phase" id="change-phase" buttonRef={phaseRef} value={phase} invalid={!!errors.phase}
+              choices={phaseItems(phases)} choose={id=>{setPhase(id);clear("phase")}}/>
         </Field>
       )}
       <Field

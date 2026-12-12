@@ -1,3 +1,5 @@
+import {Sheet} from "./sheet";
+import {useCover} from "./studioTools";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { firstName, formatDay, formatWhen, inr, kindLabel, sourceLabel } from "@/lib/ledger/format";
@@ -14,6 +16,7 @@ function BrokenLink({what}:{what:string}){
 }
 export function ClientHome({ projectId }: { projectId: string }) {
   const { project, phases, requests, decisions: allDecisions } = useProjectData(projectId);
+  const [coverPosition]=useCover(project);
   const decisions = allDecisions
     .slice()
     .filter((d) => d.status !== "pending")
@@ -29,7 +32,7 @@ export function ClientHome({ projectId }: { projectId: string }) {
 
  return <ClientFrame>
  <header className="between"><Logo/><ThemeToggle/></header>
- <section className="hero">{project.cover&&<Photo src={project.cover} alt="" sizes="540px" eager/>}<div><span className="eyebrow">{project.location}</span><h1>{project.shortName.split(",")[0]}</h1></div></section>
+ <section className="hero editable" style={{"--crop":coverPosition+"%"} as React.CSSProperties}>{project.cover&&<Photo src={project.cover} alt="" sizes="540px" eager/>}<div><span className="eyebrow">{project.location}</span><h1>{project.shortName.split(",")[0]}</h1></div></section>
  <small>Shared by {project.architect||project.firm} · No account needed</small>
  {current&&<div className="impact"><small>Current phase</small><h2>{current.name}</h2><p>{current.clientRole}</p></div>}
  <h2>For you</h2>
@@ -42,6 +45,7 @@ export function ClientHome({ projectId }: { projectId: string }) {
  </ClientFrame>
 }
 export function ApprovalPage({ requestId }: { requestId: string }) {
+  const drawings=useLedger(s=>s.drawings);
   const requests = useLedger((s) => s.requests);
   const projects = useLedger((s) => s.projects);
   const phases = useLedger((s) => s.phases);
@@ -98,6 +102,8 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
 
   if (!req || !project) return <BrokenLink what="It doesn’t match anything waiting in the studio." />;
 
+  const drawing=drawings.find(d=>d.id===req.drawingId&&d.projectId===project.id);
+  const version=drawing?.versions.find(v=>v.id===req.versionId);
   const chosen = req.options?.find((o) => o.id === (req.selectedOptionId || optionId));
   const hero = chosen?.image ?? req.image;
   const needsChoice = req.kind === "options" && req.status === "pending" && !optionId;
@@ -166,6 +172,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         <Photo src={hero} alt={req.title} eager sizes="(min-width: 512px) 30rem, 100vw" className="clientHero" />
       ) : null}
 
+      {drawing&&version&&<details className="sharedSheet" open={req.status==="approved"}><summary>{drawing.sheet} · {version.label} · View illustrative sheet</summary><Sheet drawing={drawing} version={version}/></details>}
       {req.kind==="change"&&<div className="impact"><small>{req.outOfScope?"Outside the agreed scope":"Change fee"}</small><span className="amount">{inr(req.feeImpact??0)}</span><p>{req.timeImpact}</p>{req.status==="pending"&&<small>This fee is added only if you agree.</small>}</div>}
       {req.status === "approved" ? (
         <div ref={resultRef} tabIndex={-1} className="response">

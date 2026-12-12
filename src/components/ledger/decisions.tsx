@@ -1,4 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import {Calendar, dayKey} from "./calendar";
+import { Picker, phaseItems } from "./picker";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatWhen, sourceLabel } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
@@ -19,6 +21,13 @@ export function DecisionsPage() {
   const { project, phases, decisions } = useProjectData();
   const addWhatsApp = useLedger((s) => s.addWhatsApp);
 
+  const [date,setDate]=useState("");
+  const target=useRouterState({select:s=>s.location.hash.replace(/^#/,"")});
+  useEffect(()=>{
+    if(!target)return;
+    setQuery("");setPhaseId("all");setStatus("all");setDate("");
+    requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({block:"center"}))
+  },[target]);
   const [query, setQuery] = useState("");
   const [phaseId, setPhaseId] = useState("all");
   const [status, setStatus] = useState<(typeof FILTERS)[number]["id"]>("all");
@@ -27,18 +36,18 @@ export function DecisionsPage() {
   useEffect(()=>{
     try {
       const saved=JSON.parse(sessionStorage.getItem(cacheKey)||"null");
-      if(saved&&!location.hash){setQuery(saved.query);setPhaseId(saved.phaseId);setStatus(saved.status)}
+      if(saved&&!target){setQuery(saved.query);setPhaseId(saved.phaseId);setStatus(saved.status);setDate(saved.date||"")}
     } catch { /* Optional tab preferences */ }
     restored.current=true;
   },[cacheKey]);
-  useEffect(()=>{if(restored.current)try{sessionStorage.setItem(cacheKey,JSON.stringify({query,phaseId,status}))}catch{ /* Private browsing */ }},[query,phaseId,status,cacheKey]);
+  useEffect(()=>{if(restored.current)try{sessionStorage.setItem(cacheKey,JSON.stringify({query,phaseId,status,date}))}catch{ /* Private browsing */ }},[query,phaseId,status,cacheKey,date]);
   const [message, setMessage] = useState("");
   const [actor, setActor] = useState("");
   const [notePhase, setNotePhase] = useState(phases.find((p) => p.status === "current")?.id ?? phases[0]?.id ?? "");
   const [openPaste, setOpenPaste] = useState(false);
   const [error, setError] = useState("");
   const [discarding, setDiscarding] = useState(false);
-  const actorRef = useRef<HTMLSelectElement>(null);
+  const actorRef = useRef<HTMLButtonElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const [added, setAdded] = useState("");
@@ -71,6 +80,7 @@ export function DecisionsPage() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return [...decisions]
+      .filter(d=>!date||dayKey(d.createdAt)===date)
       .filter((d) => (phaseId === "all" ? true : d.phaseId === phaseId))
       .filter((d) => (status === "all" ? true : d.status === status))
       .filter((d) => {
@@ -78,7 +88,7 @@ export function DecisionsPage() {
         return `${d.title} ${d.body} ${d.actor}`.toLowerCase().includes(q);
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [decisions, phaseId, query, status]);
+  }, [decisions, phaseId, query, status,date]);
 
   if (!project) return null;
 
@@ -130,6 +140,7 @@ export function DecisionsPage() {
               setError("");
               setDiscarding(false);
               setOpenPaste(false);
+              setDate("");setQuery("");setPhaseId("all");setStatus("all");
               setAdded(`${speaker.name}'s message is on the record.`);
             }}
           >
@@ -162,39 +173,12 @@ export function DecisionsPage() {
                   error={error === "Choose who said it." ? error : undefined}
                   hint={people.length === 0 ? "Add a client or architect on the project before saving a message." : undefined}
                 >
-                  <select
-                    id="wa-actor"
-                    ref={actorRef}
-                    className={fieldClass}
-                    value={actor}
-                    aria-invalid={error === "Choose who said it."}
-                    aria-describedby={error === "Choose who said it." ? "wa-actor-error" : undefined}
-                    onChange={(e) => {
-                      setActor(e.target.value);
-                      if (e.target.value && error === "Choose who said it.") setError("");
-                    }}
-                  >
-                    <option value="">Choose who said it</option>
-                    {people.map((person) => (
-                      <option key={person.name} value={person.name}>
-                        {person.name} ({person.role === "client" ? "Client" : "Architect"})
-                      </option>
-                    ))}
-                  </select>
+                  <Picker label="Who said it" id="wa-actor" placeholder="Choose a person" value={actor} buttonRef={actorRef}
+                    invalid={error==="Choose who said it."} choose={name=>{setActor(name);setError("")}}
+                    choices={people.map(p=>({id:p.name,label:p.name,detail:p.role==="client"?"Client":"Architect",initials:p.name.split(" ").map(a=>a[0]).slice(0,2).join("")}))}/>
                 </Field>
                 <Field label="Phase" id="wa-phase">
-                  <select
-                    id="wa-phase"
-                    className={fieldClass}
-                    value={notePhase}
-                    onChange={(e) => setNotePhase(e.target.value)}
-                  >
-                    {phases.map((phase) => (
-                      <option key={phase.id} value={phase.id}>
-                        {phase.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Picker label="Phase" id="wa-phase" value={notePhase} choices={phaseItems(phases)} choose={setNotePhase}/>
                 </Field>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -247,35 +231,14 @@ export function DecisionsPage() {
           className="control"
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <select
-            aria-label="Filter by phase"
-            value={phaseId}
-            onChange={(e) => setPhaseId(e.target.value)}
-            className="h-12 rounded-sm border border-hairline bg-canvas px-4 text-sm text-ink"
-          >
-            <option value="all">All phases</option>
-            {phases.map((phase) => (
-              <option key={phase.id} value={phase.id}>
-                {phase.name}
-              </option>
-            ))}
-          </select>
+          <Picker label="Filter by phase" value={phaseId} choices={[{id:"all",label:"All phases"},...phaseItems(phases)]} choose={setPhaseId}/>
 
-          <select
-            aria-label="Filter by status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as (typeof FILTERS)[number]["id"])}
-            className="h-12 rounded-sm border border-hairline bg-canvas px-4 text-sm text-ink"
-          >
-            {FILTERS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+          <Picker label="Filter by status" value={status} choices={FILTERS.map(f=>({...f,label:f.id==="all"?"All statuses":f.label,tone:f.id==="all"?undefined:f.id}))} choose={id=>setStatus(id as typeof status)}/>
+          <Calendar days={decisions.map(d=>dayKey(d.createdAt))} value={date} select={setDate}/>
         </div>
       </div>
 
+      {(date||query||phaseId!=="all"||status!=="all")&&<div className="between"><small role="status">{visible.length} matching records</small><button className="more" onClick={()=>{setDate("");setStatus("all");setQuery("");setPhaseId("all")}}>Clear filters</button></div>}
       <ul id="decision-list" className="mt-6 divide-y divide-hairline border-t border-hairline">
         {visible.length === 0 ? (
           <li className="py-8 text-base text-body">

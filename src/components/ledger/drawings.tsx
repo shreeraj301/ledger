@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { formatDay } from "@/lib/ledger/format";
 import { useProjectData } from "@/lib/ledger/use-project";
@@ -6,58 +6,114 @@ import type {Drawing,DrawingVersion} from "@/lib/ledger/types";
 import { RequestComposer, SentNote } from "./composer";
 import { Photo, CopyLink, OpenClient, StatusMark } from "./primitives";
 import { StudioShell, Modal } from "./shell";
-import { Maximize2, Minus, Plus } from "lucide-react";
+import { Maximize2, Minimize2, Minus, Plus, ChevronsLeftRight, List, LayoutGrid, Search } from "lucide-react";
 
-export function Sheet({drawing:d,version:v}:{drawing:Drawing;version:DrawingVersion}){
- const b=v.label==="Rev B",plan=d.sheet==="A-101", stair=d.sheet==="A-301",kitchen=d.sheet==="ID-04";
- return <svg className="sheet" viewBox="0 0 480 300" role="img" aria-label={d.title+" "+v.label+" illustrative sketch"}>
- <defs><pattern id={"hatch"+v.id} width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#bab6a7" strokeWidth=".6"/></pattern></defs>
- <g fill="none" stroke="#43453d" strokeWidth="1">
- <path d="M12 12H468V288H12ZM12 256H468M350 256V288M417 256V288"/>
- <path stroke="#adafa5" strokeDasharray="5 3" d="M44 54H439M44 222H439M71 28V240M406 28V240M222 28V240"/>
- <path strokeWidth=".6" d="M60 38H419M54 48V228M50 58l8-8m-8 176 8-8M67 42l8-8m143 8 8-8m176 8 8-8"/>
- {plan?<><path strokeWidth="5" d="M71 54H406V222H71ZM170 54V108H71M170 222V168H71M290 54V109H345V54M290 222V170H406M170 108h25m60 0h35M170 168h25m60 0h35"/>
- <rect x="193" y="108" width="63" height="60" fill={"url(#hatch"+v.id+")"}/>
- <path d="M170 108v27a27 27 0 0 0 27-27M290 170v-27a27 27 0 0 0-27 27M90 70h50v30H90zM90 77h50M90 180h50v30H90zM90 188h50M204 66h47v22h-47z"/>
- {b&&<><circle cx="224" cy="139" r="19"/><circle cx="221" cy="137" r="15"/></>}
- <g transform={b?"translate(350 118)":"translate(76 114)"}>{Array.from({length:10},(_,i)=><rect key={i} x={i*5} width="5" height="42"/>)}</g></>:stair?<><path strokeWidth="3" d="M68 222H406M78 180L328 43H401M328 43V84M78 180V220"/>
- {Array.from({length:14},(_,i)=><path key={i} d={"M"+(78+18*i)+" "+(215-i*10)+"h22v3h-22z m3-35v35"}/>)}
- <path d="M75 225 330 86H405V96H330L98 225" fill={"url(#hatch"+v.id+")"}/></>:<>
- <path strokeWidth="3" d="M71 222V92H406V222ZM71 92H406V82H71ZM44 223H437"/>
- {Array.from({length:d.sheet==="A-201"?9:6},(_,i)=><rect key={i} x={80+i*(d.sheet==="A-201"?36:54)} y="103" width={d.sheet==="A-201"?35:53} height="110" fill={i%3===0?"url(#hatch"+v.id+")":"none"}/>)}
- {kitchen?<><rect x="134" y="136" width="216" height="38" fill={b?"url(#hatch"+v.id+")":"#fff"}/><rect x="105" y="174" width={b?270:180} height="48" fill="#faf9f3"/><path d="M105 179h180m-88-5v-14q8-10 16 0v4"/></>:d.sheet==="A-201"?<path d="M52 82H426V74H52ZM222 74V54H406V74M63 230H416M140 102v116M314 102v116"/>:<><rect x="154" y="136" width="170" height="86" fill="#fbfaf6"/><path d={d.sheet==="ID-02"?"M176 144h125v64H176z":"M162 177h153v44H162zM178 163h52v14h-52zM247 163h52v14h-52z"}/></>}</>}
- </g><g fill="#363832" fontFamily="monospace" fontSize="10"><text x="22" y="270">{d.title.toUpperCase()}</text><text x="22" y="282" fontSize="8">ILLUSTRATION / NOT FOR CONSTRUCTION</text><text x="365" y="276">{d.sheet}</text><text x="427" y="276">{v.label}</text></g></svg>
+import {Sheet} from "./sheet";
+import {Picker,phaseItems} from "./picker";
+export function Viewer({d,version,initial,close}:{d:Drawing;version:DrawingVersion;initial:string;close:()=>void}){
+ const [mode,show]=useState(initial),[zoom,scale]=useState(1),[divider,move]=useState(48);
+ const [rev,pick]=useState(version.id),[full,expand]=useState(false);
+ const canvas=useRef<HTMLDivElement>(null);
+ const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);
+ const versions=[...d.versions].sort((a,b)=>a.uploadedAt.localeCompare(b.uploadedAt));
+ const before=versions[0],after=versions[versions.length-1],v=versions.find(item=>item.id===rev)??version;
+ const compare=mode==="Compare"||mode==="Overlay"||mode==="Side by side";
+ const {requests}=useProjectData(d.projectId);
+ function zoomTo(n:number){
+   const el=canvas.current;
+   if(!el)return;
+   const x=(el.scrollLeft+el.clientWidth/2)/el.scrollWidth,y=(el.scrollTop+el.clientHeight/2)/el.scrollHeight;
+   scale(n);
+   requestAnimationFrame(()=>{el.scrollLeft=el.scrollWidth*x-el.clientWidth/2;el.scrollTop=el.scrollHeight*y-el.clientHeight/2})
+ }
+ function note(item:DrawingVersion){
+   const signed=requests.find(r=>r.versionId===item.id&&r.status==="approved");
+   return <div key={item.id}><div className="actions"><b>{item.label}</b><StatusMark status={item.status}/></div>
+     <p>{item.note}</p><small>{signed?.decidedBy&&signed.decidedAt?"Approved by "+signed.decidedBy+" · "+formatDay(signed.decidedAt):"Issued "+formatDay(item.uploadedAt)}</small></div>
+ }
+ return <Modal wide title={d.sheet+" · "+d.title} close={close}>
+  <div className={"viewer "+(full?"expanded":"")}>
+  <div className="viewTools between">
+   <div className="segmented">{["Sheet","Photo",...(versions.length>1?["Compare","Side by side","Overlay"]:[])].map(m=>
+    <button key={m} onClick={()=>{show(m);scale(1)}} aria-pressed={mode===m}>{m}</button>)}</div>
+   <div className="actions">
+    <button className="icon" data-tip="Zoom out" aria-label="Zoom out" disabled={zoom<=1} onClick={()=>zoomTo(zoom-.5)}><Minus/></button>
+    <button className="percent" aria-label="Reset zoom" onClick={()=>zoomTo(1)}>{zoom*100}%</button>
+    <button className="icon" data-tip="Zoom in" aria-label="Zoom in" disabled={zoom>=4} onClick={()=>zoomTo(zoom+.5)}><Plus/></button>
+    <button className="icon" aria-label={full?"Exit full screen":"Full screen"} onClick={()=>expand(!full)}>{full?<Minimize2/>:<Maximize2/>}</button>
+   </div>
+  </div>
+  <div className="draftBed" ref={canvas} tabIndex={0} role="region" aria-label="Drawing preview" data-zoom={zoom>1}
+    onPointerDown={e=>{
+      if(zoom===1||e.pointerType==="touch"||(e.target as Element).closest(".divider"))return;
+      const el=e.currentTarget;el.setPointerCapture(e.pointerId);
+      drag.current={x:e.clientX,y:e.clientY,left:el.scrollLeft,top:el.scrollTop};
+    }}
+    onPointerMove={e=>{const start=drag.current;if(start){e.currentTarget.scrollLeft=start.left+start.x-e.clientX;e.currentTarget.scrollTop=start.top+start.y-e.clientY}}}
+    onLostPointerCapture={()=>drag.current=null}
+    onDragStart={e=>e.preventDefault()}>
+    <div className="canvasInner" style={{width:zoom*100+"%"}}>
+    {mode==="Photo"?<Photo src={v.image} alt={v.note} sizes="100vw" eager/>:
+     mode==="Side by side"?<div className="pair">{[before,after].map(item=><Sheet key={item.id} drawing={d} version={item}/>)}</div>:
+     compare?<div className="wipe">
+       <Sheet drawing={d} version={after}/>
+       <div className="old" style={mode==="Compare"?{clipPath:"inset(0 "+(100-divider)+"% 0 0)"}:{opacity:divider/100}}><Sheet drawing={d} version={before}/></div>
+       {mode==="Compare"&&<div className="divider" style={{left:divider+"%"}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId)}}
+         onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){const r=e.currentTarget.parentElement!.getBoundingClientRect();move(Math.min(100,Math.max(0,Math.round(100*(e.clientX-r.left)/r.width))))}}}><ChevronsLeftRight/></div>}
+      </div>:<Sheet drawing={d} version={v}/>}
+    </div>
+  </div>
+  {compare?<label className="sliderLine"><span>{before.label}</span>
+   <input aria-label={mode==="Overlay"?"Earlier revision opacity":"Revision divider"} type="range" min="0" max="100" value={divider} onChange={e=>move(+e.target.value)} hidden={mode==="Side by side"}/>
+   {mode==="Side by side"&&<small>Linked zoom and pan</small>}<span>{after.label}</span></label>:
+   versions.length>1&&<div className="actions revisions">{versions.map(item=><button key={item.id} aria-pressed={item.id===rev} onClick={()=>pick(item.id)}>{item.label}</button>)}</div>}
+  <div className="notes">{compare?[note(before),note(after)]:note(v)}</div>
+  </div>
+ </Modal>
 }
 function RegisterRow({d}:{d:Drawing}){
  const {requests,phases}=useProjectData(d.projectId);
  const versions=[...d.versions].sort((a,b)=>b.uploadedAt.localeCompare(a.uploadedAt));
- const [index,pick]=useState(0),[view,setView]=useState(""),[zoom,scale]=useState(1),[asking,ask]=useState(false),[sent,setSent]=useState("");
+ const [index,pick]=useState(0),[view,setView]=useState(""),[asking,ask]=useState(false),[sent,setSent]=useState("");
  const v=versions[index],approved=versions.find(a=>a.status==="latest_approved");
  if(!v)return null;
  const pending=requests.find(r=>r.versionId===v.id&&r.status==="pending");
- const close=()=>{setView("");scale(1)};
+ const feedback=!pending&&v.status==="pending"?requests.find(r=>r.versionId===v.id&&r.status==="change_requested"):undefined;
+ const close=()=>{setView("")};
  return <article className="drawing" id={d.id}>
  <button className="previewSheet" aria-label={"Enlarge "+d.title} onClick={()=>setView("Sheet")}><Sheet drawing={d} version={v}/><Maximize2/></button>
- <div><div className="between"><small className="kicker">{d.sheet} · {phases.find(p=>p.id===d.phaseId)?.name}</small><StatusMark status={v.status}/></div>
+ <div><div className="between"><small className="kicker">{d.sheet} · {phases.find(p=>p.id===d.phaseId)?.name}</small><StatusMark status={feedback?"change_requested":v.status}/></div>
  <h2>{d.title}</h2>
  <div className="actions revisions">{versions.map((item,i)=><button key={item.id} disabled={asking} aria-pressed={i===index} onClick={()=>{pick(i);setSent("")}}>{item.label}</button>)}<small>{formatDay(v.uploadedAt)}</small></div>
  <p>{v.note}</p>
+ {feedback&&<div className="feedback"><small>{feedback.decidedBy} · {feedback.decidedAt&&formatDay(feedback.decidedAt)}</small><p>{feedback.changeNote}</p></div>}
  {approved&&approved!==v&&<p>Latest approved · {approved.label}</p>}
  <div className="actions">
- {pending?<><CopyLink requestId={pending.id}/><OpenClient requestId={pending.id}/></>:v.status!=="superseded"&&v.status!=="latest_approved"&&!asking&&<button className="btn primary" onClick={()=>ask(true)}>Request approval</button>}
- <button className="more" onClick={()=>setView("Photo")}>Photo reference</button>
- {versions.length>1&&<button className="more" onClick={()=>setView("Compare")}>Compare revisions</button>}</div>
- {asking&&<RequestComposer projectId={d.projectId} phaseId={d.phaseId} drawingId={d.id} versionId={v.id} kind="drawing" image={v.image} initialTitle={d.title+", "+v.label} initialPrompt={v.note} onCancel={()=>ask(false)} onDone={id=>{ask(false);setSent(id)}}/>}
+ {pending?<><CopyLink requestId={pending.id}/><OpenClient requestId={pending.id}/></>:v.status!=="superseded"&&v.status!=="latest_approved"&&!asking&&<button className="btn primary" onClick={()=>ask(true)}>{feedback?"Prepare follow-up":"Request approval"}</button>}
+ <Picker label="Sheet actions" placeholder="View" value="" choices={[{id:"Sheet",label:"Open sheet"},{id:"Photo",label:"Photo reference"},...(versions.length>1?[{id:"Side by side",label:"Side by side"},{id:"Overlay",label:"Overlay revisions"}]:[])]} choose={setView}/>
+ {versions.length>1&&<button className="more" onClick={()=>setView("Compare")}>Compare revisions ↔</button>}</div>
+ {asking&&<RequestComposer projectId={d.projectId} phaseId={d.phaseId} drawingId={d.id} versionId={v.id} kind="drawing" image={v.image} initialTitle={d.title+", "+v.label} initialPrompt={feedback?"":v.note} onCancel={()=>ask(false)} onDone={id=>{ask(false);setSent(id)}}/>}
  {sent&&<SentNote requestId={sent}/>}</div>
- {view&&<Modal wide title={d.sheet+" · "+d.title} close={close}><div className="between"><div className="actions revisions">{["Sheet","Photo",...(versions.length>1?["Compare"]:[])].map(mode=><button key={mode} onClick={()=>setView(mode)} aria-pressed={mode===view}>{mode}</button>)}</div>
- <div className="actions"><button className="icon" aria-label="Zoom out" disabled={zoom<=1} onClick={()=>scale(zoom-.5)}><Minus/></button><button className="icon" aria-label="Zoom in" disabled={zoom>=3} onClick={()=>scale(zoom+.5)}><Plus/></button></div></div>
- <div className="pan"><div style={{width:zoom*100+"%"}} className={view==="Compare"?"compare":""}>{(view==="Compare"?versions:[v]).map(item=><figure key={item.id}>{view==="Photo"?<Photo src={item.image} alt={item.note} sizes="100vw" eager/>:<Sheet drawing={d} version={item}/>}<figcaption>{item.label} · {item.note}<StatusMark status={item.status}/></figcaption></figure>)}</div></div></Modal>}
+ {view&&<Viewer d={d} version={v} initial={view} close={close}/>}
  </article>
 }
 export function DrawingsPage(){
- const {drawings}=useProjectData();
+ const {drawings,phases}=useProjectData();
  const hash=useRouterState({select:s=>s.location.hash.replace(/^#/,"")});
- useEffect(()=>{if(hash)document.getElementById(hash)?.scrollIntoView()},[hash]);
- return <StudioShell title="Drawings"><small>Illustrative sheets · Open a sheet to inspect the sketch or see its photo reference.</small>
- {drawings.map(d=><RegisterRow key={d.id} d={d}/>)}{!drawings.length&&<p className="empty">No sheets issued yet.</p>}</StudioShell>
+ const [layout,setLayout]=useState("List"),[q,search]=useState(""),[discipline,filter]=useState("all"),[phase,choose]=useState("all");
+ useEffect(()=>{
+   if(!hash)return;
+   filter("all");choose("all");search("");
+   requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView({block:"center"}))
+ },[hash]);
+ const visible=drawings.filter(d=>(phase==="all"||d.phaseId===phase)&&(discipline==="all"||d.sheet.startsWith(discipline+"-"))&&
+  (d.sheet+" "+d.title).toLowerCase().includes(q.trim().toLowerCase()));
+ return <StudioShell title="Drawings" action={<div className="segmented">{["List","Grid"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div>}>
+ <div className="drawingBar"><label className="find"><Search/><input type="search" aria-label="Find a drawing" placeholder="Sheet number or title" value={q} onChange={e=>search(e.target.value)}/></label>
+ <Picker label="Discipline" choices={[{id:"all",label:"All disciplines"},{id:"A",label:"Architecture"},{id:"ID",label:"Interiors"}]} choose={filter} value={discipline}/>
+ <Picker label="Project phase" choices={[{id:"all",label:"All phases"},...phaseItems(phases)]} choose={choose} value={phase}/></div>
+ <div className="between countLine"><small role="status">{visible.length} of {drawings.length} sheets</small><small>Illustrations only · Not for construction</small></div>
+ <div className={layout==="Grid"?"registerGrid":"registerList"}>
+ {visible.map(d=><RegisterRow key={d.id} d={d}/>)}</div>
+ {!drawings.length?<p className="empty">No sheets issued yet.</p>:!visible.length&&<button className="btn" onClick={()=>{search("");choose("all");filter("all")}}>Clear filters</button>}</StudioShell>
 }

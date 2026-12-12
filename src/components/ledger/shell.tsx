@@ -1,6 +1,9 @@
+import {Picker} from "./picker";
+import {Archive, Palette, Toast, useStudioProjects, type Panel} from "./studioTools";
+import {Search, Library} from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { PanelsTopLeft, Layers, MessagesSquare, GitPullRequest, Receipt, Plus, ArrowUpRight, ChevronsUpDown, RotateCcw, X, Menu, ChevronRight } from "lucide-react";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { PanelsTopLeft, Layers, MessagesSquare, GitPullRequest, Receipt, Plus, ArrowUpRight, RotateCcw, X, Menu, ChevronRight } from "lucide-react";
+import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { SkipLink, usePageTitle } from "./primitives";
 import { ThemeToggle } from "./theme";
 import { useLedger } from "@/lib/ledger/store";
@@ -15,8 +18,8 @@ export function Logo(){
 }
 export function Modal({title,children,close,wide=false}:{title:string;children:ReactNode;close:()=>void;wide?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const el=ref.current!; el.showModal();return ()=>el.close()},[])
- return <dialog aria-label={title} ref={ref} className={wide?"wide":""} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+ useEffect(()=>{const el=ref.current!; el.showModal();el.querySelector<HTMLInputElement>(".find input,form input")?.focus();return ()=>el.close()},[])
+ return <dialog aria-label={title} ref={ref} className={wide?"wide":title==="Search Ledger"?"finder":""} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
   <div className="inside"><div className="between"><h2>{title}</h2><button className="icon" onClick={close} aria-label="Close"><X/></button></div>{children}</div>
  </dialog>
 }
@@ -25,17 +28,40 @@ export function StudioShell({title,children,action}:{title:string;children:React
  const projects=useLedger(s=>s.projects),active=useLedger(s=>s.activeProjectId);
  const setProject=useLedger(s=>s.setActiveProject),reset=useLedger(s=>s.reset),create=useLedger(s=>s.createProject);
  const project=projects.find(p=>p.id===active)??projects[0];
- const [panel,open]=useState<"add"|"reset"|"menu"|null>(null);
+ const [panel,open]=useState<Panel>(null);
+ const choices=useStudioProjects();
+ useEffect(()=>{
+   const keys=(e:KeyboardEvent)=>{
+     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"&&!e.repeat){
+       if(document.querySelector("dialog[open]")&&panel!=="find")return;
+       e.preventDefault();open(panel==="find"?null:"find");
+     }
+   };
+   window.addEventListener("keydown",keys);
+   return ()=>window.removeEventListener("keydown",keys);
+ },[panel]);
+ useLayoutEffect(()=>{
+   const index=nav.findIndex(item=>item[0]===path);
+   const active=document.querySelector<HTMLElement>(".rail nav .navInk");
+   if(!active)return;
+   try{
+     const prev=Number(sessionStorage.getItem("ledger-nav")??index);
+     if(prev!==index&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+       active.animate([{transform:"translateY("+((prev-index)*48)+"px)"},{transform:"translateY(0)"}],{duration:220,easing:"cubic-bezier(.2,.75,.2,1)"});
+     }
+     sessionStorage.setItem("ledger-nav",String(index))
+   }catch{/* Tab storage is optional */}
+ },[path]);
  usePageTitle(title,project?.shortName);
  if(!project)return null;
  const close=()=>open(null);
  const menu=<>
   <div className="railLabel between">Project<button aria-label="New project" title="New project" className="icon" onClick={()=>open("add")}><Plus/></button></div>
-  <label className="picker"><span>{project.shortName.split(",")[0]}</span><ChevronsUpDown/>
-   <select aria-label="Switch project" value={project.id} onChange={e=>{setProject(e.target.value);window.scrollTo(0,0);close()}}>{projects.map(p=><option key={p.id} value={p.id}>{p.shortName}</option>)}</select>
-  </label>
-  <nav>{nav.map(([url,label,Icon])=><Link key={url} to={url} onClick={close} aria-current={path===url?"page":undefined}><Icon/>{label}</Link>)}</nav>
-  <div className="railEnd"><button className="reset" onClick={()=>open("reset")}><RotateCcw/>Reset demo</button>
+  <Picker label="Switch project" value={project.id} choices={choices} search
+   choose={id=>{setProject(id);window.scrollTo(0,0);close();window.dispatchEvent(new CustomEvent("ledger-notice",{detail:choices.find(p=>p.id===id)?.label}))}}
+   footer={<><button type="button" onClick={()=>open("archive")}><Library/>All projects</button><button type="button" onClick={()=>open("add")}><Plus/>New project</button></>}/>
+  <nav><span aria-hidden className="navInk" style={{top:48*nav.findIndex(item=>item[0]===path)}}/>{nav.map(([url,label,Icon])=><Link key={url} to={url} onClick={close} aria-current={path===url?"page":undefined}><Icon/>{label}</Link>)}</nav>
+  <div className="railEnd"><button className="reset" onClick={()=>open("archive")}><Library/>All projects</button><button className="reset" onClick={()=>open("reset")}><RotateCcw/>Reset demo</button>
   <div className="user"><span>{(project.architect||project.firm).split(" ").map(x=>x[0]).join("").slice(0,2)}</span><div>{project.architect||project.firm}<small>{project.architect?project.firm:"Studio"}</small></div></div></div>
  </>;
  return <div className="studio"><SkipLink/>
@@ -43,10 +69,13 @@ export function StudioShell({title,children,action}:{title:string;children:React
  <div className="workspace">
  <header className="bar"><div className="between bound">
  <div className="crumb"><button className="icon mobileMenu" aria-label="Navigation" onClick={()=>open("menu")}><Menu/></button><Link to="/">{project.firm}</Link><ChevronRight/><span>{title}</span></div>
- <div className="actions"><ThemeToggle/><Link className="btn" to="/client/$projectId" params={{projectId:project.id}}>Client view <ArrowUpRight/></Link></div></div></header>
- <main className="bound page" id="content" tabIndex={-1}>
+ <div className="actions"><button className="quick" aria-label="Search Ledger" aria-keyshortcuts="Control+k Meta+k" onClick={()=>open("find")}><Search/><span>Search</span><kbd>Ctrl K</kbd></button><ThemeToggle/><Link className="btn" to="/client/$projectId" params={{projectId:project.id}}>Client view <ArrowUpRight/></Link></div></div></header>
+ <main key={project.id} className="bound page" id="content" tabIndex={-1}>
  {path!=="/"&&<div className="between heading"><h1>{title}</h1>{action}</div>}
  {children}</main></div>
+ <Toast/>
+ {panel==="archive"&&<Modal key="archive" wide title="All projects" close={close}><Archive open={open}/></Modal>}
+ {panel==="find"&&<Modal key="find" title="Search Ledger" close={close}><Palette open={open}/></Modal>}
  {panel==="menu"&&<Modal title="Ledger" close={close}>{menu}</Modal>}
  {panel==="reset"&&<Modal title="Reset demo?" close={close}><p>This restores the sample projects and removes your local edits and new projects.</p><div className="actions"><button className="btn" onClick={close}>Cancel</button><button className="btn primary" onClick={()=>{reset();close()}}>Reset demo</button></div></Modal>}
  {panel==="add"&&<Modal title="New project" close={close}><form className="stack" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const get=(key:string)=>String(data.get(key)).trim();create({name:get("project"),clientName:get("client"),location:get("location"),firm:project.firm});close()}}>

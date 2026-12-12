@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { formatDay, inr } from "@/lib/ledger/format";
 import { useProjectData } from "@/lib/ledger/use-project";
 import { RequestComposer, SentNote } from "./composer";
@@ -11,6 +11,8 @@ export function ChangesPage() {
   const changes = requests.filter((r) => r.kind === "change");
   const [open, setOpen] = useState(false);
   const [sentId, setSentId] = useState<string | null>(null);
+  const hash=useRouterState({select:s=>s.location.hash});
+  useEffect(()=>{if(hash==="new")setOpen(true)},[hash]);
   const openRef = useRef<HTMLButtonElement>(null);
 
   if (!project) return null;
@@ -47,7 +49,7 @@ export function ChangesPage() {
 {!changes.length&&<p className="empty">No changes outside the agreed scope.</p>}
 {changes.map(r=>{
  const invoice=invoices.find(i=>i.approvalIds.includes(r.id));
- return <section className="change" key={r.id}>
+ return <section id={r.id} className="change" key={r.id}>
  {r.image&&<Photo src={r.image} alt={r.title} sizes="32vw"/>}
  <div><div className="between"><small className="kicker">{phases.find(p=>p.id===r.phaseId)?.name} · {formatDay(r.createdAt)}</small><StatusMark status={r.status}/></div>
  <h2>{r.title}</h2><p>{r.prompt}</p>

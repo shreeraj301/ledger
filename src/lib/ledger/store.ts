@@ -104,7 +104,7 @@ export const useLedger = create<LedgerState>()(
       approveRequest: (id, opts) => {
         const state = get();
         const req = state.requests.find((r) => r.id === id);
-        if (!req || req.status === "approved") return;
+        if (!req || req.status !== "pending") return;
         const project = state.projects.find((p) => p.id === req.projectId);
         if (!project) return;
         const now = new Date().toISOString();
@@ -112,6 +112,11 @@ export const useLedger = create<LedgerState>()(
         const option = req.options?.find((o) => o.id === optionId);
         const client = opts?.decidedBy?.trim() || project.clientName;
 
+        const sheet=state.drawings.find(d=>d.id===req.drawingId);
+        const rev=sheet?.versions.find(v=>v.id===req.versionId);
+        if(req.versionId && (!rev || rev.status!=="pending"))return;
+        if(req.options?.length&&!option)return;
+        const receipt={project:project.name,firm:project.firm,phase:state.phases.find(p=>p.id===req.phaseId)?.name||"",sheet:sheet&&rev?sheet.sheet+" · "+rev.label:"",invoice:state.invoices.find(i=>i.approvalIds.includes(id))?.number||"",marks:structuredClone(rev?.marks||[])};
         const outcome = option
           ? `Chose “${option.label}”.${opts?.comment ? ` ${opts.comment}` : ""}`
           : req.kind === "change"
@@ -126,7 +131,7 @@ export const useLedger = create<LedgerState>()(
                 ...r,
                 status: "approved" as const,
                 decidedAt: now,
-                decidedBy: client,
+                decidedBy: client, receipt,
                 selectedOptionId: optionId,
                 comment: opts?.comment || r.comment,
                 image: option?.image ?? r.image,
@@ -190,7 +195,7 @@ export const useLedger = create<LedgerState>()(
       requestChange: (id, note) => {
         const state = get();
         const req = state.requests.find((r) => r.id === id);
-        if (!req || req.status === "approved") return;
+        if (!req || req.status !== "pending") return;
         const project = state.projects.find((p) => p.id === req.projectId);
         if (!project) return;
         const now = new Date().toISOString();
@@ -228,12 +233,12 @@ export const useLedger = create<LedgerState>()(
             requestId: id,
           },
         );
-        set({ requests, decisions });
+        set({ requests, decisions, invoices:state.invoices.map(i=>i.status==="draft"&&i.approvalIds.includes(id)?{...i,status:"withdrawn" as const,why:"Changes requested. No payment due."}:i) });
       },
       addComment: (id, comment) => {
         const state = get();
         const req = state.requests.find((r) => r.id === id);
-        if (!req) return;
+        if (!req||req.status!=="pending") return;
         const project = state.projects.find((p) => p.id === req.projectId);
         if (!project) return;
         const now = new Date().toISOString();
@@ -285,6 +290,8 @@ export const useLedger = create<LedgerState>()(
             (r) => r.versionId === input.versionId && r.status === "pending",
           );
           if (existing) return existing.id;
+          const target=state.drawings.find(d=>d.id===input.drawingId&&d.projectId===input.projectId);
+          if(!target?.versions.some(v=>v.id===input.versionId&&["draft","pending"].includes(v.status)))return "";
         }
         const project = state.projects.find((p) => p.id === input.projectId);
         if (!project) return "";

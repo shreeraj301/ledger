@@ -4,7 +4,7 @@ export type RequestKind = "drawing" | "options" | "change";
 export type RequestStatus = "pending" | "approved" | "change_requested";
 export type DecisionStatus = "approved" | "pending" | "change_requested" | "noted";
 export type DecisionSource = "whatsapp" | "approval_request" | "meeting" | "note";
-export type InvoiceStatus = "paid" | "due" | "draft";
+export type InvoiceStatus = "paid" | "due" | "draft" | "withdrawn";
 export type ActorRole = "architect" | "client";
 
 export interface Project {
@@ -31,7 +31,13 @@ export interface Phase {
   span: string;
 }
 
+export interface Mark {
+ id:string; tool:string; points:number[][]; body:string; author:string; at:string; resolved?:string
+}
 export interface DrawingVersion {
+ file?:{key:string;name:string;page:number;width:number;height:number};
+ marks?:Mark[];
+
   id: string;
   label: string;
   image: string;
@@ -46,6 +52,7 @@ export interface Drawing {
   phaseId: string;
   title: string;
   sheet: string;
+  discipline?:string;
   versions: DrawingVersion[];
 }
 
@@ -73,6 +80,8 @@ export interface ApprovalRequest {
   decidedAt?: string;
   decidedBy?: string;
   comment?: string;
+  receipt?: {project:string; firm:string; phase:string; sheet:string; invoice:string; marks:Mark[]};
+  corrections?:{at:string;body:string;actor:string}[];
   changeNote?: string;
   outOfScope?: boolean;
   feeImpact?: number;
@@ -103,6 +112,7 @@ export interface Invoice {
   number: string;
   title: string;
   amount: number;
+  payment?:{date:string;reference:string};
   issuedAt: string;
   status: InvoiceStatus;
   why: string;

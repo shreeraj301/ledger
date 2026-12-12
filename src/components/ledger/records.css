@@ -1,0 +1,61 @@
+.uploadGrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);gap:32px;align-items:start}
+.filePane,.recStack,.paperRecord{display:grid;gap:16px;min-width:0;overflow-wrap:anywhere}
+.filePane,.recStack{font-size:14px}
+.recStack .pick,.recStack .pickTrigger,.filePane .pick,.filePane .pickTrigger{width:100%;max-width:none}
+.recStack .pick{margin-top:8px}
+.dropFile{display:flex;position:relative;flex-direction:column;gap:8px;align-items:center;justify-content:center;min-height:320px;background:var(--side);border:1px dashed var(--fine);border-radius:12px;padding:24px;cursor:pointer;text-align:center}
+.dropFile:is(:hover,:focus-within){outline:2px solid var(--red)}
+.dropFile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.dropFile img{width:100%;object-fit:contain;max-height:42vh;box-shadow:0 4px 16px #21191010}
+.dropFile>svg{width:32px;height:32px;margin-bottom:8px;color:var(--red)}
+.feeCheck,.feeSplit,.handover,.clientNav{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.feeCheck{padding-block:12px;font-size:14px}
+.feeCheck input{accent-color:var(--red);width:18px;height:18px}
+.previewSheet .sheet,.reviewSheet .sheet,.invoice .sheet{max-height:360px}
+.reviewSheet,.invoice .sheet{margin:16px 0}
+.sheetButton{width:100%;margin:8px 0 16px;cursor:zoom-in}
+.board{position:relative;margin:auto;width:min(100%,calc((54dvh - 40px)*var(--ratio)*var(--zoom)));min-width:min(100%,240px)}
+.expanded .board{width:min(100%,calc((100dvh - 300px)*var(--ratio)*var(--zoom)))}
+.board .sheet{max-height:none;aspect-ratio:var(--ratio)}
+.inkLayer,.stroke,.stroke>svg{position:absolute;inset:0;width:100%;height:100%}
+.inkLayer[data-active=true]{touch-action:none;cursor:crosshair}
+.inkLayer:focus-visible{outline:2px solid var(--red)}
+.stroke{pointer-events:none;color:#a93617}
+.stroke[data-done=true]{color:#27624b}
+.stroke svg :is(polyline,rect){fill:none;stroke:currentColor;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.stroke button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:2px solid white;background:#a93617;color:white;width:30px;height:30px;font:600 13px Arial;border-radius:50%;box-shadow:0 2px 6px #22100830}
+.stroke[data-done=true] button{background:#27624b}
+.stroke button[aria-pressed=true]{outline:3px solid #252118}
+.stroke b{position:absolute;transform:translate(16px,-50%);background:#fff8ea;padding:4px 8px;max-width:44%;font-size:14px;overflow-wrap:anywhere}
+.markTools{width:100%;margin:12px auto 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;cursor:auto;padding:8px;user-select:text}
+.markTools:empty{display:none}
+.markTools .actions{margin:0;gap:4px;justify-content:center}
+.markTools .btn{box-shadow:none;background:transparent;border-color:transparent;min-height:40px;padding:0 10px;font-size:13px}
+.markTools .btn:is([aria-pressed=true],.primary){background:var(--ink);color:var(--paper)}
+.markTools .actions+.actions{margin-top:8px}
+.markTools .control{flex:1;min-width:160px}
+.markTools .more{padding:4px 12px}
+.markTools .more[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.markRow{padding:8px 12px;border-top:1px solid var(--line);font-size:14px;gap:8px}
+.markRow button:first-child{text-align:left;overflow-wrap:anywhere}
+.markRow[data-focus=true]{background:var(--tint)}
+.wipe .old .sheet{height:100%;width:100%}
+.history24,.paperRecord details,.recStack details{margin-top:12px;font-size:14px}
+:is(.history24,.paperRecord,.recStack) summary{cursor:pointer;color:var(--red);padding:8px 0;font-weight:500}
+.history24>p{border-left:1px solid var(--line);padding:4px 16px;overflow-wrap:anywhere}
+.paperRecord{padding:20px 24px;margin:16px 0;background:var(--raised);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:4px;gap:8px;font-size:14px}
+.paperRecord p,.client .paperRecord p{margin:0;color:var(--ink);font-size:14px}
+.paperRecord .exports{margin-block:8px}
+.feeSplit{gap:8px 24px;margin:16px 0 32px;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
+.handover{border-top:1px solid var(--line);padding:24px 0;margin-top:40px;gap:16px}
+.clientNav{gap:16px;margin:24px 0;border-bottom:1px solid var(--line);color:var(--red);font-size:14px}
+.clientNav button{min-height:44px}
+.client h2[id]{scroll-margin-top:24px}
+@media(max-width:760px){
+.uploadGrid{grid-template-columns:1fr;gap:16px}.dropFile{min-height:144px;padding:16px}.dropFile img{max-height:26vh}
+.markTools{left:12px;padding:4px}.markTools .btn,.client .markTools .btn{padding:0 8px;min-height:44px;font-size:13px}.markTools .btn svg{display:none}
+.paperRecord{padding:16px}.clientNav{gap:8px 12px;font-size:13px}
+.handover .actions{gap:8px}.viewer .actions{flex-wrap:wrap}.markRow{flex-wrap:wrap}
+}
+
+.viewTools{flex-wrap:wrap;gap:8px}.markTools{max-height:30dvh;overflow:auto}.viewer .draftBed:has(.board){overflow-anchor:none}.drawing small{overflow-wrap:anywhere}.client .reviewSheet .sheetButton{padding:0}

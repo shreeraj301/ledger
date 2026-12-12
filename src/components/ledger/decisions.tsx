@@ -1,3 +1,4 @@
+import {Receipt} from "./records";
 import {Calendar, dayKey} from "./calendar";
 import { Picker, phaseItems } from "./picker";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -18,7 +19,7 @@ const FILTERS: Array<{ id: "all" | DecisionStatus; label: string }> = [
 ];
 
 export function DecisionsPage() {
-  const { project, phases, decisions } = useProjectData();
+  const { project, phases, decisions, requests } = useProjectData();
   const addWhatsApp = useLedger((s) => s.addWhatsApp);
 
   const [date,setDate]=useState("");
@@ -263,6 +264,7 @@ export function DecisionsPage() {
                     </time>
                   </div>
                   <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.requestId?<Link className="textlink" to="/approve/$requestId" params={{requestId:decision.requestId}}>{decision.title} ↗</Link>:decision.title}</h2>
+                  {decision.status==="approved"&&requests.filter(r=>r.id===decision.requestId&&r.status==="approved").map(r=><details className="history24" key={r.id}><summary>View approval receipt</summary><Receipt studio r={r}/></details>)}
                   {decision.body !== decision.title ? <p className="mt-1 text-sm text-body">{decision.body}</p> : null}
                   <p className="mt-2 text-sm text-muted">
                     {decision.actor} · {decision.actorRole === "client" ? "Client" : "Architect"}

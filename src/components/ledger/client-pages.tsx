@@ -1,3 +1,5 @@
+import {Viewer} from "./drawings";
+import {Receipt,Fees,InvoiceView} from "./records";
 import {Sheet} from "./sheet";
 import {useCover} from "./studioTools";
 import { useEffect, useRef, useState } from "react";
@@ -15,33 +17,43 @@ function BrokenLink({what}:{what:string}){
  return <ClientFrame><Logo/><h1>Link unavailable</h1><p>{what} Ask your architect for a new link.</p></ClientFrame>
 }
 export function ClientHome({ projectId }: { projectId: string }) {
-  const { project, phases, requests, decisions: allDecisions } = useProjectData(projectId);
+  const { project, phases, requests, drawings, invoices, decisions: allDecisions } = useProjectData(projectId);
   const [coverPosition]=useCover(project);
   const decisions = allDecisions
     .slice()
     .filter((d) => d.status !== "pending")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 4);
+    ;
 
   usePageTitle(project?.name);
 
   if (!project) return <BrokenLink what="It doesn’t match a project in the studio." />;
 
   const current = phases.find((p) => p.status === "current");
-  const waiting = requests.filter((r) => r.status === "pending" || r.status === "change_requested");
+  const waiting = requests.filter((r) => r.status === "pending");
 
  return <ClientFrame>
  <header className="between"><Logo/><ThemeToggle/></header>
  <section className="hero editable" style={{"--crop":coverPosition+"%"} as React.CSSProperties}>{project.cover&&<Photo src={project.cover} alt="" sizes="540px" eager/>}<div><span className="eyebrow">{project.location}</span><h1>{project.shortName.split(",")[0]}</h1></div></section>
  <small>Shared by {project.architect||project.firm} · No account needed</small>
  {current&&<div className="impact"><small>Current phase</small><h2>{current.name}</h2><p>{current.clientRole}</p></div>}
- <h2>For you</h2>
+ <nav className="clientNav">{["For you","Drawings","Decisions","Fees"].map((x,i)=><button key={x} onClick={()=>document.getElementById("area"+i)?.scrollIntoView()}>{x}</button>)}</nav>
+ <h2 id="area0">For you</h2>
  {!waiting.length&&<p className="empty">You’re up to date.</p>}
  {waiting.map(r=><div key={r.id} className="request"><Link to="/approve/$requestId" params={{requestId:r.id}}>
  {r.image&&<Photo src={r.image} alt=""/>}<div><small>{kindLabel(r.kind)} {r.feeImpact? " · "+inr(r.feeImpact):""}</small><h3>{r.title}</h3><StatusMark status={r.status}/></div></Link></div>)}
- <h2 className="recent">Recently on the record</h2>
+ <h2 className="recent" id="area1">Approved drawings</h2>
+ {drawings.flatMap(d=>d.versions.filter(v=>v.status==="latest_approved").map(v=>{
+ const r=requests.find(x=>x.versionId===v.id&&x.status==="approved");
+ return <article className="invoice" key={v.id}><small>{d.sheet} · {v.label}</small><h3>{d.title}</h3><Sheet drawing={d} version={v}/>{r&&<Link className="more" to="/approve/$requestId" params={{requestId:r.id}}>View approval ↗</Link>}</article>
+ }))}
+ {!drawings.some(d=>d.versions.some(v=>v.status==="latest_approved"))&&<p className="empty">Approved sheets will appear here.</p>}
+ <h2 className="recent" id="area2">Decisions</h2>
  {decisions.map(d=><article key={d.id} className="invoice"><small>{sourceLabel(d.source)} · {formatDay(d.createdAt)}</small><h3>{d.title}</h3><p>{d.actor} · {d.body}</p>{d.requestId&&<Link className="more" to="/approve/$requestId" params={{requestId:d.requestId}}>View decision ↗</Link>}</article>)}
  {!decisions.length&&<p className="empty">Nothing recorded yet.</p>}
+ <h2 id="area3" className="recent">Fees</h2>
+ <Fees id={projectId}/>
+ {invoices.filter(i=>i.status!=="withdrawn").map(i=><article className="invoice" key={i.id}><small>{i.number} · {i.status==="draft"?"Proposed, nothing due":i.status}</small><h3>{i.title}</h3><p>{inr(i.amount)}</p><InvoiceView client i={i}/></article>)}
  </ClientFrame>
 }
 export function ApprovalPage({ requestId }: { requestId: string }) {
@@ -56,6 +68,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
   const requestChange = useLedger((s) => s.requestChange);
   const addComment = useLedger((s) => s.addComment);
 
+  const [view,open]=useState(false);
   const [mode, setMode] = useState<"none" | "comment" | "change">("none");
   const [text, setText] = useState("");
   const [optionId, setOptionId] = useState(req?.selectedOptionId ?? "");
@@ -168,14 +181,20 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
             );
           })}
         </ul>
-      ) : hero ? (
+      ) : hero && !version ? (
         <Photo src={hero} alt={req.title} eager sizes="(min-width: 512px) 30rem, 100vw" className="clientHero" />
       ) : null}
 
-      {drawing&&version&&<details className="sharedSheet" open={req.status==="approved"}><summary>{drawing.sheet} · {version.label} · View illustrative sheet</summary><Sheet drawing={drawing} version={version}/></details>}
+      {drawing&&version&&<section className="reviewSheet">
+       <small>{drawing.sheet} · {version.label} · {version.file?"Page "+version.file.page:"Illustrative sheet"}</small>
+       <button className="sheetButton" onClick={()=>open(true)}><Sheet drawing={drawing} version={version}/></button>
+       <button className="btn" onClick={()=>open(true)}>{req.status==="pending"?"Review & add pins":"View drawing"} · {version.marks?.length||0} notes</button>
+       {view&&<Viewer client d={{...drawing,versions:drawing.versions.filter(v=>v.id===version.id||v.uploadedAt<version.uploadedAt&&requests.some(r=>r.versionId===v.id))}} version={version} initial="Sheet" close={()=>open(false)}/>}
+      </section>}
       {req.kind==="change"&&<div className="impact"><small>{req.outOfScope?"Outside the agreed scope":"Change fee"}</small><span className="amount">{inr(req.feeImpact??0)}</span><p>{req.timeImpact}</p>{req.status==="pending"&&<small>This fee is added only if you agree.</small>}</div>}
       {req.status === "approved" ? (
         <div ref={resultRef} tabIndex={-1} className="response">
+          <Receipt r={req}/>
           <StatusMark status="approved" label={req.kind === "change" ? "Agreed" : undefined} />
           <p className="mt-3 text-base text-ink">
             Your response is on the record.

@@ -6,6 +6,7 @@ export function Sheet({drawing:d,version:v}:{drawing:Drawing;version:DrawingVers
  const hatch=useId();
  const {requests,project}=useProjectData(d.projectId);
  const approved=requests.find(r=>r.versionId===v.id&&r.status==="approved"&&r.decidedAt&&r.decidedBy);
+ if(v.file)return <svg role="img" aria-label={d.title+" "+v.label} className="sheet" viewBox={"0 0 "+v.file.width+" "+v.file.height}><image href={(globalThis as any).photos?.[v.image]} width="100%" height="100%"/></svg>;
  const b=v.label==="Rev B",plan=d.sheet==="A-101", stair=d.sheet==="A-301",kitchen=d.sheet==="ID-04";
  return <svg className="sheet" viewBox="0 0 480 300" role="img" aria-label={d.title+" "+v.label+" illustrative sketch"}>
  <defs><pattern id={hatch} width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#bab6a7" strokeWidth=".6"/></pattern></defs>

@@ -1,3 +1,4 @@
+import {Exports} from "./records";
 import { useCover } from "./studioTools";
 import { SlidersHorizontal } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -13,7 +14,7 @@ export function TimelinePage(){
  const [selected,set]=useState("");
  const [position,save]=useCover(project);
  const [draft,edit]=useState<number|null>(null);
- const changes=requests.filter(r=>r.status==="change_requested"&&(!r.versionId||!requests.some(next=>next.versionId===r.versionId&&next.status!=="change_requested")));
+ const changes=requests.filter(r=>r.status==="change_requested"&&(!r.versionId||!requests.some(next=>next.drawingId===r.drawingId&&next.createdAt>r.createdAt)));
  if(!project)return null;
  const phase=phases.find(p=>p.id===selected);
  const waiting=requests.filter(r=>r.status==="pending");
@@ -58,5 +59,6 @@ export function TimelinePage(){
  {invoices.some(i=>i.phaseId===phase.id)&&<h3 className="kicker groupHead">Fees</h3>}
  {invoices.filter(i=>i.phaseId===phase.id).map(i=><Link key={i.id} to="/billing" hash={i.id} className="rowlink"><span>{i.number} · {inr(i.amount)}</span><StatusMark status={i.status}/></Link>)}
  </Modal>}
+ <div className="handover between"><div><h2>Project record</h2><small>Includes studio notes. ZIP includes complete original files.</small></div><Exports/></div>
  </StudioShell>
 }

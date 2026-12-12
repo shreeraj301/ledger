@@ -76,7 +76,8 @@ export function RequestComposer({
         if (!phase) next.phase = "Choose a phase.";
         let amount: number | undefined;
         if (kind === "change") {
-          if (!fee.trim()) next.fee = "Enter the fee as a number, like 85000.";
+          if (versionId&&!fee.trim()&&timeImpact.trim()) amount=0;
+          else if (!fee.trim()) next.fee = "Enter the fee as a number, like 85000.";
           else {
             const parsed = parseFee(fee);
             if (parsed == null) next.fee = "Enter the fee as a number, like 85000.";
@@ -156,7 +157,7 @@ export function RequestComposer({
       </Field>
       {kind === "change" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Fee, in rupees" id="change-fee" error={errors.fee} hint="A number, like 85000 or 1,85,000.">
+          <Field label="Fee, in rupees" id="change-fee" error={errors.fee} hint={versionId?"Leave blank for a time change only.":"A number, like 85000 or 1,85,000."}>
             <input
               id="change-fee"
               ref={feeRef}

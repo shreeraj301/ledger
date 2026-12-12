@@ -32,6 +32,7 @@ export function Photo({
   sizes?: string;
   eager?: boolean;
 }) {
+  if(src.startsWith("sheet-"))src=(globalThis as any).photos?.[src]||"";
   const sized = /^\/photos\/[a-z-]+\.jpg$/.test(src);
   return (
     <img
@@ -210,7 +211,7 @@ export function CopyLink({ requestId }: { requestId: string }) {
           setUrl(next);
           try {
             await navigator.clipboard.writeText(next);
-            setState("copied");window.dispatchEvent(new CustomEvent("ledger-notice",{detail:"Approval link copied"}));
+            setState("copied");window.dispatchEvent(new CustomEvent("ledger-notice",{detail:location.protocol==="file:"?"Local link copied · Opens in this browser only":"Approval link copied"}));
           } catch {
             setState("shown");
           }

@@ -23,6 +23,7 @@ export function Photo({
   src,
   alt,
   className,
+  sizes,
   eager = false,
 }: {
   src: string;
@@ -35,6 +36,8 @@ export function Photo({
   return (
     <img
       src={photoSource(src)}
+      sizes={sizes||"(max-width: 740px) 100vw, 52vw"}
+      srcSet={src.startsWith("/photos/")&&!sizes?.includes("100vw")?photoSource(src).replace(".webp","-sm.webp")+" 800w, "+photoSource(src)+" 3240w":undefined}
       loading={eager ? "eager" : "lazy"}
       onLoad={e=>e.currentTarget.classList.add("loaded")}
       decoding="async"

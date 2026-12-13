@@ -1,8 +1,12 @@
+import {Menu,MenuTrigger,MenuContent,MenuItem} from "@ui-sdk/react/menu"
+import {Ellipsis,Layers,PanelsTopLeft} from "lucide-react"
+import {Segments,Select4} from "./parts"
+import {LayoutGrid,List,MapPin,ChevronRight,Inbox} from "lucide-react"
 import {DateField,indiaToday} from "./date-field"
 import {message,Clear} from "./controls"
 import {library} from "./report"
 import {useState,useEffect} from "react"
-import {Link} from "@tanstack/react-router"
+import {useNavigate,Link} from "@tanstack/react-router"
 import {useLedger} from "@/lib/ledger/store"
 import {useProjectData} from "@/lib/ledger/use-project"
 import {formatDay,formatWhen,inr} from "@/lib/ledger/format"
@@ -20,20 +24,55 @@ function local<T,>(key:string,initial:T){
 }
 function go(id:string,path="/overview"){useLedger.getState().setActiveProject(id);location.assign(path)}
 export function Studio(){
+ const navigate=useNavigate()
  const projects=useLedger(s=>s.projects),requests=useLedger(s=>s.requests),ph=useLedger(s=>s.phases),decisions=useLedger(s=>s.decisions)
  const [prefs,set]=local<Record<string,string>>("prefs",{}),[q,search]=useState(""),[filter,show]=useState("Active"),[mode,view]=local("layout","Gallery"),[tab,select]=useState("Reviews")
  const live=projects.filter(p=>prefs[p.id]!=="hidden"),rows=projects.filter(p=>(filter==="Archived")===(prefs[p.id]==="hidden")&&(p.name+p.location+p.clientName).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>Number(prefs[b.id]==="pin")-Number(prefs[a.id]==="pin"))
  const todo=requests.filter(r=>live.some(p=>p.id===r.projectId)&&(r.status==="pending"||r.status==="change_requested"&&!requests.some(x=>x.drawingId&&x.drawingId===r.drawingId&&x.createdAt>r.createdAt))).sort((a,b)=>Number(b.status==="change_requested")-Number(a.status==="change_requested")||b.createdAt.localeCompare(a.createdAt))
+ const [undo,recall]=useState<{id:string;prev:string;title:string}|null>(null)
+ useEffect(()=>{if(!undo)return;const timer=setTimeout(()=>recall(null),5500);return()=>clearTimeout(timer)},[undo])
+ function archive(id:string){set({...prefs,[id]:filter==="Active"?"hidden":""});recall({id,prev:prefs[id]||"",title:filter==="Active"?"Project archived":"Project restored"})}
  const [limit,more]=useState(4)
+
+ const [opened,display]=useState(false)
+ const [find,toggleFind]=useState(false)
+ useEffect(()=>{function view(e:Event){select(e.type==="inbox"?"Reviews":"Activity");display(true)}
+ window.addEventListener("inbox",view);window.addEventListener("activity",view)
+ return ()=>{window.removeEventListener("inbox",view);window.removeEventListener("activity",view)}},[])
  return <StudioShell title="Studio">
- <div className="intro3 between"><div><small className="kicker">Made by Shreeraj Inc.</small><h1>Studio overview</h1></div><button className="btn primary" onClick={()=>window.dispatchEvent(new Event("new-project"))}><Plus/>New project</button></div>
- <div className="queue3"><div className="between"><h2>On the desk</h2><div className="segmented">{["Reviews","Activity"].map(x=><button key={x} aria-pressed={tab===x} onClick={()=>select(x)}>{x}</button>)}</div></div>
+ <div className="vHead"><h1>Projects <sup>{rows.length}</sup></h1>
+ <button className="btn primary" onClick={()=>window.dispatchEvent(new Event("new-project"))}><Plus/>New project</button></div>
+ <div className="vTools"><div className="actions">
+ <Select4 label="Project status" items={["All projects","Archived"]} value={filter==="Active"?"All projects":filter} set={v=>show(v==="All projects"?"Active":v)}/>
+ <button className="vInbox" onClick={()=>{select("Reviews");display(true)}}><Inbox/>Reviews <span>{todo.length}</span></button></div>
+ <div className="actions">
+ <button aria-label="Filter projects" aria-expanded={find} className="icon" onClick={()=>{toggleFind(!find);search("")}}><Search/></button>
+ <Segments label="Display projects" items={[{value:"Gallery",label:<><LayoutGrid/><span className="sr-only">Gallery</span></>},{value:"List",label:<><List/><span className="sr-only">List</span></>}]} value={mode} set={view}/></div></div>
+ {find&&<div className="find vFind"><Search/><input autoFocus aria-label="Search projects" placeholder="Project, client or city" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div>}
+ {opened&&<Modal title={tab==="Reviews"?"Review inbox":"Activity"} wide close={()=>display(false)}><div className="queue3"><div className="between"><Segments label="Inbox" items={["Reviews","Activity"]} value={tab} set={select}/></div>
  {tab==="Reviews"?<> {todo.slice(0,limit).map(r=><button key={r.id} className="line3" onClick={()=>go(r.projectId,r.drawingId?"/drawings#"+r.drawingId:"/reviews#"+r.id)}><small>{projects.find(p=>p.id===r.projectId)?.shortName.split(",")[0]}</small><b>{r.title}</b><StatusMark status={r.status} label={r.status==="pending"?"Awaiting review":"Needs revision"}/><ArrowRight/></button>)}
  {!todo.length&&<p>All reviews complete.</p>}{todo.length>4&&<button className="more" onClick={()=>more(limit===4?todo.length:4)}>{limit===4?"View all "+todo.length+" reviews":"Show fewer"}</button>}</>:decisions.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5).map(d=><button key={d.id} className="rowlink" onClick={()=>go(d.projectId,"/decisions#"+d.id)}>{d.title}<small>{d.actor} · {formatDay(d.createdAt)}</small></button>)}</div>
- <div className="between titles3"><h2>Projects <sup>{rows.length}</sup></h2><div className="actions"><div className="find"><Search/><input aria-label="Search projects" placeholder="Project, client or city" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div><Picker label="Project status" value={filter} choose={show} choices={["Active","Archived"].map(id=>({id,label:id}))}/><div className="segmented">{["Gallery","List"].map(x=><button aria-pressed={mode===x} key={x} onClick={()=>view(x)}>{x}</button>)}</div></div></div>
- <div className={"library3 "+mode}>{rows.map(p=><article key={p.id}><button className="tile3" onClick={()=>go(p.id)}>{p.cover?<Photo src={p.cover} alt="" eager/>:<div className="blank3">{p.name[0]}</div>}<div><small className="kicker">{p.location}</small><h3>{p.shortName.split(",")[0]}</h3><small>{ph.find(x=>x.projectId===p.id&&x.status==="current")?.name||"Completed"} · {todo.filter(x=>x.projectId===p.id).length} open</small></div></button>
- <div className="actions">{filter==="Active"&&<button aria-label="Pin project" className="icon" aria-pressed={prefs[p.id]==="pin"} onClick={()=>set({...prefs,[p.id]:prefs[p.id]==="pin"?"":"pin"})}><Pin/></button>}<button className="icon" aria-label={filter==="Active"?"Archive":"Restore"} onClick={()=>set({...prefs,[p.id]:filter==="Active"?"hidden":""})}>{filter==="Active"?<Archive/>:<ArrowUpRight/>}</button></div></article>)}</div>
- {!rows.length&&<p className="empty">No matching projects.</p>}<Backup/></StudioShell>
+ </Modal>}
+ <div className={"folio4 "+mode}>{rows.map(p=>{
+ const phase=ph.find(x=>x.projectId===p.id&&x.status==="current")?.name|| (ph.some(x=>x.projectId===p.id)?"Completed":"New project")
+ return <article key={p.id}><button className="project4" onClick={()=>{useLedger.getState().setActiveProject(p.id);void navigate({to:"/overview"})}}>
+ <div className="portrait4">{p.cover?<Photo src={p.cover} alt="" eager/>:<div className="blank3">{p.name[0]}</div>}</div>
+ <div className="caption4"><div><h2>{p.shortName.split(",")[0]}</h2><span>{p.location}</span></div><span className="phase4"><i data-phase={phase}/>{phase}</span></div></button>
+ <div className="actions cardMenu">
+ {prefs[p.id]==="pin"&&<Pin className="pinned4" size={16}/>}
+ <Menu onAction={action=>{
+ if(action==="archive")archive(p.id)
+ if(action==="pin")set({...prefs,[p.id]:prefs[p.id]==="pin"?"":"pin"})
+ if(action==="project"||action==="desk"){useLedger.getState().setActiveProject(p.id);void navigate({to:action==="desk"?"/drawings":"/overview"})}
+ }}>
+ <MenuTrigger className="icon" aria-label={"Actions for "+p.shortName}><Ellipsis/></MenuTrigger>
+ <MenuContent className="menu4" align="end" side="bottom">
+ <MenuItem value="project"><PanelsTopLeft/>Overview</MenuItem>
+ <MenuItem value="desk"><Layers/>Drawing desk</MenuItem>
+ {filter==="Active"&&<MenuItem value="pin"><Pin/>{prefs[p.id]==="pin"?"Unpin":"Pin project"}</MenuItem>}
+ <MenuItem value="archive"><Archive/>{filter==="Active"?"Archive":"Restore"}</MenuItem>
+ </MenuContent></Menu></div></article>})}</div>
+ {!rows.length&&<p className="empty">No matching projects.</p>}{undo&&<div className="recall" role="status">{undo.title}<button onClick={()=>{set({...prefs,[undo.id]:undo.prev});recall(null)}}>Undo</button></div>}<Backup/></StudioShell>
 }
 function Backup(){
  const [msg,set]=useState(""),[size,measure]=useState("")
@@ -41,7 +80,7 @@ function Backup(){
  async function save(){
  try{
  set("Preparing files…");await library("fflate","zip.js")
- const raw=localStorage.getItem(useLedger.persist.getOptions().name)||JSON.stringify({state:(useLedger.persist.getOptions() as any).partialize(useLedger.getState())})
+ const raw=localStorage.getItem(useLedger.persist.getOptions().name!)||JSON.stringify({state:(useLedger.persist.getOptions() as any).partialize(useLedger.getState())})
  const pack:Record<string,Uint8Array>={"ledger.json":new TextEncoder().encode(raw)}
  for(const d of useLedger.getState().drawings)for(const v of d.versions)if(v.file)for(const key of [v.image,v.file.key])pack[key]=new Uint8Array(await (await asset(key)).arrayBuffer())
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([(window as any).fflate.zipSync(pack,{level:0})]));a.download="Ledger-studio.zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);set("Backup prepared")
@@ -53,7 +92,7 @@ function Backup(){
  for(const d of s.drawings)for(const v of d.versions)if(v.file&&(!files[v.image]||!files[v.file.key]))throw Error()
  if(!await message("Replacing this studio will overwrite local projects. Save a backup first.","Replace projects"))return
  for(const k of Object.keys(files))if(/^(sheet-)?[a-f0-9]{64}(-\d+)?$/.test(k))await asset(k,new Blob([files[k]],{type:k.startsWith("sheet-")?"image/jpeg":"application/octet-stream"}))
- localStorage.setItem(useLedger.persist.getOptions().name,JSON.stringify({state:Object.fromEntries(["activeProjectId","projects","phases","drawings","requests","decisions","invoices"].map(k=>[k,s[k]]))}));location.reload()
+ localStorage.setItem(useLedger.persist.getOptions().name!,JSON.stringify({state:Object.fromEntries(["activeProjectId","projects","phases","drawings","requests","decisions","invoices"].map(k=>[k,s[k]]))}));location.reload()
  }catch{set("Cannot restore. Choose a complete Ledger studio ZIP.")}}
  return <div className="handover between"><small role="status">This browser only · {size} {msg}</small><div className="actions"><button className="btn" aria-busy={msg==="Preparing files."} disabled={msg==="Preparing files."} onClick={save}>Back up studio</button><button className="more" onClick={()=>document.getElementById("restore")?.click()}>Restore backup</button><input id="restore" hidden type="file" accept=".zip" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)read(f)}}/></div></div>
 }

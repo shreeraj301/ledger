@@ -8,20 +8,20 @@ import type {ApprovalRequest,Drawing,DrawingVersion,Invoice} from "@/lib/ledger/
 import {Modal} from "./shell";
 import {Sheet} from "./sheet";
 import {makeFile,receiptLines,summary} from "./report";
-export function Exports({req,invoice}:{req?:ApprovalRequest;invoice?:Invoice}){
- const data=useProjectData(req?.projectId||invoice?.projectId);
+export function Exports({req,invoice,owner}:{owner?:string;req?:ApprovalRequest;invoice?:Invoice}){
+ const data=useProjectData(owner||req?.projectId||invoice?.projectId);
  const [busy,set]=useState(""),[error,warn]=useState("");
  async function run(zip=false){
   set(zip?"ZIP":"PDF");warn("");
   try{
-   const result=await makeFile(data,req,invoice,zip);
+   const result=await makeFile(owner?{...data,drawings:data.drawings.map(d=>({...d,versions:d.versions.filter(v=>v.status==="latest_approved")})).filter(d=>d.versions.length),decisions:data.decisions.filter(d=>d.status==="approved"),invoices:data.invoices.filter(i=>["paid","due"].includes(i.status)),requests:data.requests.filter(r=>r.status==="approved"&&(!r.versionId||data.drawings.some(d=>d.versions.some(v=>v.id===r.versionId&&v.status==="latest_approved"))))}:data,req,invoice,zip);
    const a=document.createElement("a");a.download=result.name;a.href=URL.createObjectURL(result.blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
   }catch(e){warn(e instanceof Error?e.message:"Download failed. Retry.")}finally{set("")}
  }
  const full=!req&&!invoice;
  return <div className="actions exports">
- <button className="btn" disabled={!!busy} onClick={()=>run()}><Download/>{busy?"Preparing "+busy:full?"Project PDF":req?"Receipt PDF":"Invoice PDF"}</button>
- {full&&<button className="btn" disabled={!!busy} onClick={()=>run(true)}>ZIP with originals</button>}
+ <button className="btn" disabled={!!busy} onClick={()=>run()}><Download/>{busy?"Preparing "+busy:owner?"Homeowner PDF":full?"Project PDF":req?"Receipt PDF":"Invoice PDF"}</button>
+ {full&&!owner&&<button className="btn" disabled={!!busy} onClick={()=>run(true)}>ZIP with originals</button>}
  {error&&<small role="alert">{error}</small>}
  <div hidden>{!invoice&&data.drawings.flatMap(d=>d.versions.filter(v=>!v.file&&(!req||req.versionId===v.id)).map(v=><div key={v.id} data-art={v.id}><Sheet drawing={d} version={v}/></div>))}</div>
  </div>

@@ -35,7 +35,7 @@ export function Archive({open}:{open:(p:Panel)=>void}){
  return <>
  <div className="between archiveBar"><div className="find"><Search/><input autoFocus aria-label="Filter projects" placeholder="Project, client or city" value={q} onChange={e=>set(e.target.value)}/></div><button className="btn primary" onClick={()=>open("add")}><Plus/>New project</button></div>
  <div className="folios">{visible.map(({p,stage,count,label})=>
- <Link key={p.id} to="/" onClick={()=>{select(p.id);open(null);window.scrollTo(0,0)}}>
+ <Link key={p.id} to="/overview" onClick={()=>{select(p.id);open(null);window.scrollTo(0,0)}}>
  <Cover p={p}/><div className="between"><h3>{label}</h3>{p.id===active?<Check/>:<ArrowUpRight/>}</div>
  <small>{p.location} · {stage}</small><span className={"status "+(count?"pending":"approved")}>{count?count+" waiting":"Up to date"}</span></Link>)}</div>
  {!visible.length&&<p className="empty">No projects match your search.</p>}
@@ -57,7 +57,7 @@ export function Palette({open}:{open:(p:Panel)=>void}){
  add("Actions","New change","Record an additional fee",x=><Link to="/changes" hash="new" onClick={close}>{x}</Link>);
  add("Actions","New project","Create a project",x=><button onClick={()=>open("add")}>{x}</button>);
  add("Actions","All projects","Browse the studio",x=><button onClick={()=>open("archive")}>{x}</button>);
- projects.forEach(row=>add("Projects",row.label,row.detail,x=><Link to="/" onClick={()=>{select(row.id);close()}}>{x}</Link>));
+ projects.forEach(row=>add("Projects",row.label,row.detail,x=><Link to="/overview" onClick={()=>{select(row.id);close()}}>{x}</Link>));
  requests.filter(r=>r.status==="pending").forEach(r=>add("Pending approvals",r.title,r.feeImpact?inr(r.feeImpact):"With "+project?.clientName,x=><Link to="/approve/$requestId" params={{requestId:r.id}} onClick={close}>{x}</Link>));
  drawings.forEach(d=>add("Drawings",d.sheet+" · "+d.title,d.versions.map(v=>v.label).join(" · "),x=><Link to="/drawings" hash={d.id} onClick={close}>{x}</Link>));
  invoices.forEach(i=>add("Invoices",i.number+" · "+i.title,inr(i.amount)+" · "+i.status,x=><Link to="/billing" hash={i.id} onClick={close}>{x}</Link>));

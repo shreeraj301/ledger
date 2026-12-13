@@ -1,3 +1,4 @@
+import {useLedger} from "@/lib/ledger/store";
 import {Exports} from "./records";
 import { useCover } from "./studioTools";
 import { SlidersHorizontal } from "lucide-react";
@@ -11,6 +12,7 @@ import { CopyLink, Photo, StatusMark } from "./primitives";
 
 export function TimelinePage(){
  const {project,phases,drawings,requests,invoices,decisions}=useProjectData();
+ const [editing,toggle]=useState(false);
  const [selected,set]=useState("");
  const [position,save]=useCover(project);
  const [draft,edit]=useState<number|null>(null);
@@ -29,6 +31,8 @@ export function TimelinePage(){
  <div className="meta">{project.location&&<span><MapPin/>{project.location}</span>}<span><Users/>{project.household||project.clientName}</span></div></div>
  </section>
  {draft!==null&&<div className="cropBar"><span>Cover position</span><input aria-label="Cover position" type="range" value={draft} onChange={e=>edit(+e.target.value)}/><button className="btn" onClick={()=>edit(null)}>Cancel</button><button className="btn primary" onClick={()=>{save(draft);edit(null)}}>Save</button></div>}
+ <div className="between titles3" style={{marginTop:16}}><button className="more" onClick={()=>toggle(true)}>Edit project</button><Link className="more" to="/reviews">Reviews · {waiting.length} pending ↗</Link></div>
+ {editing&&<Modal title="Project details" close={()=>toggle(false)}><form className="recStack" onSubmit={e=>{e.preventDefault();const form=new FormData(e.currentTarget),get=(k:string)=>String(form.get(k)).trim();useLedger.setState({projects:useLedger.getState().projects.map(p=>p.id===project.id?{...p,name:get("Project"),shortName:get("Project"),location:get("Location"),typology:get("Type")}:p)});toggle(false)}}>{[["Project",project.shortName],["Location",project.location],["Type",project.typology]].map(([k,x])=><label key={k}>{k}<input className="control" required name={k} defaultValue={x}/></label>)}<button className="btn primary">Save changes</button></form></Modal>}
  <ol className={phases.length===1?"stages single":"stages"} aria-label="Project timeline">{phases.map((p,i)=><li key={p.id} className={p.status}>
  <button onClick={()=>set(p.id)} aria-current={p.status==="current"?"step":undefined}><span className="node">{p.status==="completed"?<Check/>:i+1}</span>
  <span>{p.name}<small>{p.status==="current"?"In progress":p.span||"Upcoming"}</small></span></button></li>)}</ol>

@@ -75,6 +75,7 @@ export function Upload({d,close,done}:{d?:Drawing;close:()=>void;done:()=>void})
  const [phase,setPhase]=useState(d?.phaseId||phases.find(p=>p.status==="current")?.id||phases[0]?.id||"");
  const [disc,setDisc]=useState("A"),[title,name]=useState(d?.title||""),[sheet,number]=useState(d?.sheet||""),[rev,label]=useState("Rev "+String.fromCharCode(65+(d?.versions.length||0))),[note,write]=useState("");
  const [file,set]=useState<File>(),[preview,show]=useState<Awaited<ReturnType<typeof raster>>>(),[error,warn]=useState(""),[busy,wait]=useState("");
+ const [replies,reply]=useState<Record<string,string>>({});
  const previous=d?.versions[0],feedback=previous&&requests.find(r=>r.versionId===previous.id&&r.changeNote);
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview.src)},[preview]);
  async function open(f?:File,page=1){
@@ -97,7 +98,7 @@ export function Upload({d,close,done}:{d?:Drawing;close:()=>void;done:()=>void})
    const {file:meta,blob}=preview,image="sheet-"+meta.key+"-"+meta.page;
    await asset(meta.key,file);await asset(image,blob);
    photos()[image]??=URL.createObjectURL(blob);
-   addSheet(d,{projectId:id,id:crypto.randomUUID(),phaseId:phase,discipline:disc,sheet:sheet.trim().toUpperCase(),title:title.trim()},{file:meta,image,id:crypto.randomUUID(),label:rev.trim(),note:note.trim(),uploadedAt:new Date().toISOString(),status:"draft"});
+   addSheet(d,{projectId:id,id:crypto.randomUUID(),phaseId:phase,discipline:disc,sheet:sheet.trim().toUpperCase(),title:title.trim()},{file:meta,image,id:crypto.randomUUID(),label:rev.trim(),note:[note.trim(),...(previous?.marks||[]).filter(m=>!m.resolved).map(m=>(replies[m.id]||"Discuss")+" · "+m.body)].join("\n"),uploadedAt:new Date().toISOString(),status:"draft"});
    done()
   }catch(e){warn(e instanceof Error?e.message:"Unable to store this file. Check browser storage.");wait("")}
  }
@@ -114,7 +115,7 @@ export function Upload({d,close,done}:{d?:Drawing;close:()=>void;done:()=>void})
  <small>One page per sheet. The full original stays in this browser and is included in the studio ZIP.</small>
  </div>
  <div className="recStack">
- {d?<><h3>{title}</h3>{feedback&&<div className="feedback">{feedback.changeNote}</div>}{previous?.marks?.filter(m=>!m.resolved).map(m=><small key={m.id}>{previous.label} · {m.author} · {m.body}</small>)}</>:<>
+ {d?<><h3>{title}</h3>{feedback&&<div className="feedback">{feedback.changeNote}</div>}{previous?.marks?.filter(m=>!m.resolved).map(m=><small key={m.id}>{previous.label} · {m.author} · {m.body}<Picker label="Resolution" value={replies[m.id]||"Discuss"} choose={x=>reply({...replies,[m.id]:x})} choices={["Addressed","Discuss","Deferred","Unchanged"].map(id=>({id,label:id}))}/></small>)}</>:<>
  <label>Sheet number<input className="control" value={sheet} placeholder="A-102" onChange={e=>number(e.target.value)}/></label>
  <label>Title<input className="control" value={title} placeholder="First floor plan" onChange={e=>name(e.target.value)}/></label>
  <div>Discipline<Picker label="Drawing discipline" choices={disciplines} value={disc} choose={setDisc}/></div>

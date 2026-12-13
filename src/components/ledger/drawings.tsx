@@ -1,3 +1,4 @@
+import {Batch,Register} from "./batch";
 import {Upload,disciplines} from "./assets";
 import {Board} from "./markup";
 import {Activity} from "./records";
@@ -13,23 +14,38 @@ import { Maximize2, Minimize2, Minus, Plus, ChevronsLeftRight, List, LayoutGrid,
 
 import {Sheet} from "./sheet";
 import {Picker,phaseItems} from "./picker";
-export function Viewer({d,version,initial,close,client=false}:{client?:boolean;d:Drawing;version:DrawingVersion;initial:string;close:()=>void}){
+export function Viewer({d,version,initial,close,client=false}:{d:Drawing;version:DrawingVersion;initial:string;close:()=>void;client?:boolean}){
+ const [target,set]=useState(d.id),{drawings}=useProjectData(d.projectId)
+ const active=target===d.id?d:drawings.find(x=>x.id===target)||d
+ const [first,reset]=useState(true)
+ return <Desk key={active.id} d={active} version={first?version:active.versions[0]} initial={first?initial:"Sheet"} client={client} close={close} navigate={k=>{set(k);reset(false)}}/>
+}
+function Desk({d,version,initial,close,client=false,navigate}:{navigate:(id:string)=>void;client?:boolean;d:Drawing;version:DrawingVersion;initial:string;close:()=>void}){
  const [mode,show]=useState(initial),[zoom,scale]=useState(1),[divider,move]=useState(48);
- const [rev,pick]=useState(version.id),[full,expand]=useState(false);
+ const [rev,pick]=useState(version.id),[full,expand]=useState(true);
  const [tools,attach]=useState<HTMLDivElement|null>(null);
  const canvas=useRef<HTMLDivElement>(null);
  const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);
  const versions=[...d.versions].sort((a,b)=>a.uploadedAt.localeCompare(b.uploadedAt));
- const [left,setLeft]=useState(versions.at(-2)?.id),[right,setRight]=useState(versions.at(-1)?.id);
+ const [left,setLeft]=useState(versions.find(x=>x.status==="latest_approved"&&x.id!==versions.at(-1)?.id)?.id||versions.at(-2)?.id),[right,setRight]=useState(versions.at(-1)?.id);
  const before=versions.find(x=>x.id===left)||versions[0],after=versions.find(x=>x.id===right)||versions.at(-1)!,v=versions.find(item=>item.id===rev)??version;
  const compare=mode==="Compare"||mode==="Overlay"||mode==="Side by side";
- const {requests}=useProjectData(d.projectId);
- function zoomTo(n:number){
+ const {requests,drawings}=useProjectData(d.projectId);
+ const [fit,width]=useState(false)
+ useEffect(()=>{
+ const el=canvas.current;if(!el)return
+ const wheel=(e:WheelEvent)=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoomTo(zoom+(e.deltaY<0?.25:-.25),e.clientX,e.clientY)}
+ const key=(e:KeyboardEvent)=>{if((e.target as Element)?.closest("textarea,input,select")||e.ctrlKey||e.metaKey)return;if(["+","=","-","0"].includes(e.key)){e.preventDefault();zoomTo(e.key==="0"?1:zoom+(e.key==="-"?-.25:.25))}}
+ el.addEventListener("wheel",wheel,{passive:false});window.addEventListener("keydown",key)
+ return()=>{el.removeEventListener("wheel",wheel);window.removeEventListener("keydown",key)}
+ },[zoom])
+ function zoomTo(n:number,x0?:number,y0?:number){
+   n=Math.max(1,Math.min(4,n))
    const el=canvas.current;
    if(!el)return;
-   const x=(el.scrollLeft+el.clientWidth/2)/el.scrollWidth,y=(el.scrollTop+el.clientHeight/2)/el.scrollHeight;
+   const rect=el.getBoundingClientRect(),dx=x0===undefined?el.clientWidth/2:x0-rect.left,dy=y0===undefined?el.clientHeight/2:y0-rect.top,x=(el.scrollLeft+dx)/el.scrollWidth,y=(el.scrollTop+dy)/el.scrollHeight;
    scale(n);
-   requestAnimationFrame(()=>{el.scrollLeft=el.scrollWidth*x-el.clientWidth/2;el.scrollTop=el.scrollHeight*y-el.clientHeight/2})
+   requestAnimationFrame(()=>{el.scrollLeft=el.scrollWidth*x-dx;el.scrollTop=el.scrollHeight*y-dy})
  }
  function note(item:DrawingVersion){
    const signed=requests.find(r=>r.versionId===item.id&&r.status==="approved");
@@ -39,6 +55,8 @@ export function Viewer({d,version,initial,close,client=false}:{client?:boolean;d
  return <Modal wide title={d.sheet+" · "+d.title} close={close}>
   <div className={"viewer "+(full?"expanded":"")}>
   <div className="viewTools between">
+   {!client&&<Picker label="Open drawing" choices={drawings.map(x=>({id:x.id,label:x.sheet+" · "+x.title}))} value={d.id} choose={navigate}/>}
+   {mode==="Sheet"&&<button className="more" onClick={()=>{width(!fit);scale(1)}}>{fit?"Fit page":"Fit width"}</button>}
    <div className="segmented">{["Sheet",...(!v.file?["Photo"]:[]),...(versions.length>1?["Compare","Side by side","Overlay"]:[])].map(m=>
     <button key={m} onClick={()=>{show(m);scale(1)}} aria-pressed={mode===m}>{m}</button>)}</div>
    {compare&&versions.length>2&&<div className="actions">{[before,after].map((a,i)=><Picker key={i} label={i?"Right revision":"Left revision"} value={a.id} choices={versions.filter(x=>x.id!==(i?before:after).id).map(x=>({id:x.id,label:x.label}))} choose={i?setRight:setLeft}/>)}</div>}
@@ -49,7 +67,7 @@ export function Viewer({d,version,initial,close,client=false}:{client?:boolean;d
     <button className="icon" aria-label={full?"Exit full screen":"Full screen"} onClick={()=>expand(!full)}>{full?<Minimize2/>:<Maximize2/>}</button>
    </div>
   </div>
-  <div className="draftBed" ref={canvas} tabIndex={0} role="region" aria-label="Drawing preview" data-zoom={zoom>1}
+  <div className={"draftBed"+(fit?" fitWide":"")} ref={canvas} tabIndex={0} role="region" aria-label="Drawing preview" data-zoom={zoom>1}
     onPointerDown={e=>{
       if(zoom===1||e.pointerType==="touch"||(e.target as Element).closest(".divider,.markTools"))return;
       const el=e.currentTarget;el.setPointerCapture(e.pointerId);
@@ -114,22 +132,25 @@ function RegisterRow({d}:{d:Drawing}){
 export function DrawingsPage(){
  const {drawings,phases}=useProjectData();
  const hash=useRouterState({select:s=>s.location.hash.replace(/^#/,"")});
+ const [batch,importSet]=useState(false);
+ const [order,sort]=useState("Recent"),[status,match]=useState("All");
  const [upload,add]=useState(false);
  const [layout,setLayout]=useState("List"),[q,search]=useState(""),[discipline,filter]=useState("all"),[phase,choose]=useState("all");
  useEffect(()=>{
    if(!hash)return;
-   filter("all");choose("all");search("");
+   match("All");filter("all");choose("all");search("");
    requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView({block:"center"}))
  },[hash]);
- const visible=drawings.filter(d=>(phase==="all"||d.phaseId===phase)&&(discipline==="all"||(d.discipline||d.sheet.split("-")[0])===discipline)&&
-  (d.sheet+" "+d.title).toLowerCase().includes(q.trim().toLowerCase()));
- return <StudioShell title="Drawings" action={<div className="actions"><button className="btn primary" onClick={()=>add(true)}><Plus/>Add drawing</button><div className="segmented">{["List","Grid"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div></div>}>
- {upload&&<Upload close={()=>add(false)} done={()=>{add(false);search("");choose("all");filter("all")}}/>}
+ const visible=drawings.filter(d=>(status==="All"||d.versions[0]?.status===status)&&(phase==="all"||d.phaseId===phase)&&(discipline==="all"||(d.discipline||d.sheet.split("-")[0])===discipline)&&
+  (d.sheet+" "+d.title).toLowerCase().includes(q.trim().toLowerCase())).sort((a,b)=>order==="Recent"?Date.parse(b.versions[0].uploadedAt)-Date.parse(a.versions[0].uploadedAt):order==="Title"?a.title.localeCompare(b.title):a.sheet.localeCompare(b.sheet));
+ return <StudioShell title="Drawings" action={<div className="actions"><button className="btn primary" onClick={()=>add(true)}><Plus/>Add drawing</button><button className="btn" onClick={()=>importSet(true)}>Import set</button><div className="segmented">{["List","Grid","Table"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div></div>}>
+ {upload&&<Upload close={()=>add(false)} done={()=>{add(false);match("All");search("");choose("all");filter("all")}}/>}
  <div className="drawingBar"><label className="find"><Search/><input type="search" aria-label="Find a drawing" placeholder="Sheet number or title" value={q} onChange={e=>search(e.target.value)}/></label>
  <Picker label="Discipline" choices={[{id:"all",label:"All disciplines"},...disciplines]} choose={filter} value={discipline}/>
  <Picker label="Project phase" choices={[{id:"all",label:"All phases"},...phaseItems(phases)]} choose={choose} value={phase}/></div>
- <div className="between countLine"><small role="status">{visible.length} of {drawings.length} sheets</small><small>Sample sheets are illustrative · Files stored locally</small></div>
- <div className={layout==="Grid"?"registerGrid":"registerList"}>
- {visible.map(d=><RegisterRow key={d.id} d={d}/>)}</div>
- {!drawings.length?<p className="empty">No sheets issued yet.</p>:!visible.length&&<button className="btn" onClick={()=>{search("");choose("all");filter("all")}}>Clear filters</button>}</StudioShell>
+ <div className="between countLine"><small role="status">{visible.length} of {drawings.length} sheets</small><div className="actions"><Picker label="Drawing status" value={status} choose={match} choices={["All","draft","pending","latest_approved"].map(id=>({id,label:id==="All"?"All statuses":id.replace("_"," ")}))}/><Picker label="Sort" value={order} choose={sort} choices={["Recent","Title","Sheet"].map(id=>({id,label:id}))}/></div></div>
+ {batch&&<Batch close={()=>{importSet(false);match("All");search("");filter("all");choose("all")}}/>}
+ {layout==="Table"?<Register rows={visible} details={id=>{setLayout("List");requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"center"}))}}/>:<div className={layout==="Grid"?"registerGrid":"registerList"}>
+ {visible.map(d=><RegisterRow key={d.id} d={d}/>)}</div>}
+ {!drawings.length?<p className="empty">No sheets issued yet.</p>:!visible.length&&<button className="btn" onClick={()=>{match("All");search("");choose("all");filter("all")}}>Clear filters</button>}</StudioShell>
 }

@@ -14,6 +14,7 @@ export function recordMarks(d:Drawing,v:DrawingVersion,marks:Mark[]){
 export function Board({d,v,client,tools:mount}:{tools:HTMLElement|null;d:Drawing;v:DrawingVersion;client:boolean}){
  const {project,requests}=useProjectData(d.projectId);
  const [tool,pick]=useState("Pan"),[draft,draw]=useState<number[][]>([]),[body,write]=useState(""),[active,focus]=useState(""),[filter,show]=useState("All");
+ const [reply,type]=useState("");
  const [undo,back]=useState<Mark[][]>([]),[redo,forward]=useState<Mark[][]>([]);
  const id=useId(),pen=useRef(false),input=useRef<HTMLInputElement>(null);
  const locked=client?!requests.some(r=>r.versionId===v.id&&r.status==="pending"):!["draft","pending"].includes(v.status);
@@ -67,8 +68,8 @@ export function Board({d,v,client,tools:mount}:{tools:HTMLElement|null;d:Drawing
  <button className="btn primary" disabled={!draft.length||!body.trim()}>Save note</button></form>}
  {!!marks.length&&<><div className="actions">{["All","Open","Resolved"].map(k=><button key={k} className="more" aria-pressed={filter===k} onClick={()=>show(k)}>{k}</button>)}</div>
  {marks.map((m,i)=>visible(m)&&<div key={m.id} id={id+"note"+m.id} className="markRow between" data-focus={active===m.id}>
- <button onClick={()=>select(m.id,"pin")}><small>{i+1} · {m.author} · {formatWhen(m.at)} {m.resolved?" · Resolved":""}</small><br/>{m.body}</button>
+ <button onClick={()=>select(m.id,"pin")}><small>{i+1} · {m.author} · {formatWhen(m.at)} {m.resolved?" · Resolved":""}</small><br/>{m.body}{((m as any).thread||[]).map((x:string,j:number)=><div key={j}>{x}</div>)}</button>
  {!locked&&!client&&<button className="more" onClick={()=>commit(marks.map(x=>x.id===m.id?{...x,resolved:x.resolved?undefined:new Date().toISOString()}:x))}>{m.resolved?"Reopen":"Resolve"}</button>}</div>)}
- {client&&!locked&&<small>Pins are shared notes. Use Request a change below the drawing to ask for a revision.</small>}</>}
+ {!locked&&marks.some(m=>m.id===active)&&<form className="actions" onSubmit={e=>{e.preventDefault();if(reply.trim())commit(marks.map(m=>m.id===active?{...m,thread:[...((m as any).thread||[]),author+" · "+reply.trim()]}:m));type("")}}><input className="control" aria-label="Reply" placeholder="Reply to selected note" value={reply} onChange={e=>type(e.target.value)}/><button className="btn">Reply</button></form>}{client&&!locked&&<small>Pins are shared notes. Use Request a change below the drawing to ask for a revision.</small>}</>}
  </div>,mount)}</>
 }

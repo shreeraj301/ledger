@@ -9,8 +9,8 @@ import { ThemeToggle } from "./theme";
 import { useLedger } from "@/lib/ledger/store";
 
 const nav = [
-  ["/","Overview",PanelsTopLeft],["/drawings","Drawings",Layers],["/decisions","Decisions",MessagesSquare],
-  ["/changes","Changes",GitPullRequest],["/billing","Billing",Receipt]
+  ["/","Studio",Library],["/overview","Overview",PanelsTopLeft],["/drawings","Drawings",Layers],["/reviews","Reviews",MessagesSquare],["/decisions","Decisions",MessagesSquare],
+  ["/changes","Changes",GitPullRequest],["/billing","Fees",Receipt],["/history","Project rewind",RotateCcw]
 ] as const;
 
 export function Logo(){
@@ -30,6 +30,7 @@ export function StudioShell({title,children,action}:{title:string;children:React
  const project=projects.find(p=>p.id===active)??projects[0];
  const [panel,open]=useState<Panel>(null);
  const choices=useStudioProjects();
+ useEffect(()=>{const f=()=>open("add");window.addEventListener("new-project",f);return()=>window.removeEventListener("new-project",f)},[]);
  useEffect(()=>{
    const keys=(e:KeyboardEvent)=>{
      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"&&!e.repeat){
@@ -61,7 +62,7 @@ export function StudioShell({title,children,action}:{title:string;children:React
    choose={id=>{setProject(id);window.scrollTo(0,0);close();window.dispatchEvent(new CustomEvent("ledger-notice",{detail:choices.find(p=>p.id===id)?.label}))}}
    footer={<><button type="button" onClick={()=>open("archive")}><Library/>All projects</button><button type="button" onClick={()=>open("add")}><Plus/>New project</button></>}/>
   <nav><span aria-hidden className="navInk" style={{top:48*nav.findIndex(item=>item[0]===path)}}/>{nav.map(([url,label,Icon])=><Link key={url} to={url} onClick={close} aria-current={path===url?"page":undefined}><Icon/>{label}</Link>)}</nav>
-  <div className="railEnd"><button className="reset" onClick={()=>open("archive")}><Library/>All projects</button><button className="reset" onClick={()=>open("reset")}><RotateCcw/>Reset demo</button>
+  <div className="railEnd"><button className="reset" onClick={()=>open("archive")}><Library/>All projects</button><Link to="/meeting" className="reset"><PanelsTopLeft/>Meeting mode</Link>
   <div className="user"><span>{(project.architect||project.firm).split(" ").map(x=>x[0]).join("").slice(0,2)}</span><div>{project.architect||project.firm}<small>{project.architect?project.firm:"Studio"}</small></div></div></div>
  </>;
  return <div className="studio"><SkipLink/>
@@ -69,16 +70,16 @@ export function StudioShell({title,children,action}:{title:string;children:React
  <div className="workspace">
  <header className="bar"><div className="between bound">
  <div className="crumb"><button className="icon mobileMenu" aria-label="Navigation" onClick={()=>open("menu")}><Menu/></button><Link to="/">{project.firm}</Link><ChevronRight/><span>{title}</span></div>
- <div className="actions"><button className="quick" aria-label="Search Ledger" aria-keyshortcuts="Control+k Meta+k" onClick={()=>open("find")}><Search/><span>Search</span><kbd>Ctrl K</kbd></button><ThemeToggle/><Link className="btn" to="/client/$projectId" params={{projectId:project.id}}>Client view <ArrowUpRight/></Link></div></div></header>
+ <div className="actions"><button className="quick" aria-label="Search Ledger" aria-keyshortcuts="Control+k Meta+k" onClick={()=>open("find")}><Search/><span>Search</span><kbd>Ctrl K</kbd></button><ThemeToggle/><Link className="btn" to="/client/$projectId" params={{projectId:project.id}}>Homeowner <ArrowUpRight/></Link></div></div></header>
  <main key={project.id} className="bound page" id="content" tabIndex={-1}>
- {path!=="/"&&<div className="between heading"><h1>{title}</h1>{action}</div>}
+ {path!=="/overview"&&path!=="/"&&<div className="between heading"><h1>{title}</h1>{action}</div>}
  {children}</main></div>
  <Toast/>
  {panel==="archive"&&<Modal key="archive" wide title="All projects" close={close}><Archive open={open}/></Modal>}
  {panel==="find"&&<Modal key="find" title="Search Ledger" close={close}><Palette open={open}/></Modal>}
  {panel==="menu"&&<Modal title="Ledger" close={close}>{menu}</Modal>}
- {panel==="reset"&&<Modal title="Reset demo?" close={close}><p>This restores the sample projects and removes your local edits and new projects.</p><div className="actions"><button className="btn" onClick={close}>Cancel</button><button className="btn primary" onClick={()=>{reset();close()}}>Reset demo</button></div></Modal>}
- {panel==="add"&&<Modal title="New project" close={close}><form className="stack" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const get=(key:string)=>String(data.get(key)).trim();create({name:get("project"),clientName:get("client"),location:get("location"),firm:project.firm});close()}}>
+
+ {panel==="add"&&<Modal title="New project" close={close}><form className="stack" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const get=(key:string)=>String(data.get(key)).trim();create({name:get("project"),clientName:get("client"),location:get("location"),firm:project.firm});close();location.assign("/overview")}}>
  {["Project","Client","Location"].map(label=><label key={label}>{label}<input name={label.toLowerCase()} required pattern={".*\\S.*"} className="control"/></label>)}<button className="btn primary">Create project</button></form></Modal>}
  </div>
 }

@@ -20,7 +20,7 @@ export function receiptLines(data:Data,r:ApprovalRequest){
  ...(r.corrections||[]).map(c=>"Correction · "+formatWhen(c.at)+" · "+c.actor+" · "+c.body)].filter(Boolean) as string[]
 }
 const loading=new Map<string,Promise<void>>();
-async function library(name:string,file:string){
+export async function library(name:string,file:string){
  if((window as any)[name])return;
  if(!loading.has(name))loading.set(name,new Promise<void>((resolve,reject)=>{
   const script=document.createElement("script");

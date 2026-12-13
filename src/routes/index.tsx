@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { TimelinePage } from "@/components/ledger/timeline";
+import { Studio } from "@/components/ledger/practice";
 
 export const Route = createFileRoute("/")({
-  component: TimelinePage,
+  component: Studio,
 });

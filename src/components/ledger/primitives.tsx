@@ -16,7 +16,7 @@ export function StatusMark({ status, label }: { status: string; label?: string }
 }
 
 /**
- * Sample photos ship in two smaller widths beside the original (name-480.jpg, name-1200.jpg).
+ * Project photos ship in two smaller widths beside the original (name-480.jpg, name-1200.jpg).
  * `sizes` says how wide the photo is drawn, so a 56px thumbnail loads the 480 copy and a full-width sheet the 1200 one.
  */
 export function Photo({
@@ -33,7 +33,7 @@ export function Photo({
   eager?: boolean;
 }) {
   if(src.startsWith("sheet-"))src=(globalThis as any).photos?.[src]||"";
-  const sized = /^\/photos\/[a-z-]+\.jpg$/.test(src);
+  const sized = !/\/(shah|fernandes)/.test(src) &&  /^\/photos\/[a-z-]+\.jpg$/.test(src);
   return (
     <img
       src={sized ? src.replace(".jpg", "-1200.jpg") : src}
@@ -218,7 +218,7 @@ export function CopyLink({ requestId }: { requestId: string }) {
         }}
         aria-label={state==="copied"?"Link copied":"Copy link"} className={secondaryClass}
       >
-        {state === "copied" ? <><Check/> Copied</> : <><Link2/> Copy link</>}
+        {state === "copied" ? <><Check/> Copied</> : <><Link2/> Copy local link</>}
       </button>
       <span className="sr-only" role="status">
         {state === "copied" ? "Approval link copied." : ""}

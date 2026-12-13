@@ -8,7 +8,7 @@ export function Sheet({drawing:d,version:v}:{drawing:Drawing;version:DrawingVers
  const approved=requests.find(r=>r.versionId===v.id&&r.status==="approved"&&r.decidedAt&&r.decidedBy);
  if(v.file)return <svg role="img" aria-label={d.title+" "+v.label} className="sheet" viewBox={"0 0 "+v.file.width+" "+v.file.height}><image href={(globalThis as any).photos?.[v.image]} width="100%" height="100%"/></svg>;
  const b=v.label==="Rev B",plan=d.sheet==="A-101", stair=d.sheet==="A-301",kitchen=d.sheet==="ID-04";
- return <svg className="sheet" viewBox="0 0 480 300" role="img" aria-label={d.title+" "+v.label+" illustrative sketch"}>
+ return <svg className="sheet" viewBox="0 0 480 300" role="img" aria-label={d.title+" "+v.label+" drawing"}>
  <defs><pattern id={hatch} width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#bab6a7" strokeWidth=".6"/></pattern></defs>
  <g fill="none" stroke="#43453d" strokeWidth="1">
  <path d="M12 12H468V288H12ZM12 256H468M350 256V288M417 256V288"/>
@@ -19,7 +19,11 @@ export function Sheet({drawing:d,version:v}:{drawing:Drawing;version:DrawingVers
  <text x="435" y="39" fill="#41453b" stroke="none" fontSize="7">N</text>
  </g>
  <path strokeWidth=".6" d="M60 38H419M54 48V228M50 58l8-8m-8 176 8-8M67 42l8-8m143 8 8-8m176 8 8-8"/>
- {plan?<><path strokeWidth="5" d="M71 54H406V222H71ZM170 54V108H71M170 222V168H71M290 54V109H345V54M290 222V170H406M170 108h25m60 0h35M170 168h25m60 0h35"/>
+ {plan&&d.projectId==="fernandes"?<>
+ <path strokeWidth="4" d="M70 50H407V190H70ZM177 50V122M302 50V120M70 114H150M334 114H407M70 223H407"/>
+ <path d="M188 61H282V85H188ZM188 68H282M240 136H278V170H240ZM81 61H161V75H81ZM350 60H392V101H350ZM93 134H147V173H93ZM177 190v-30a30 30 0 0 1 30 30M279 190v-23a23 23 0 0 1 23 23"/>
+ {Array.from({length:7},(_,i)=><rect key={i} x={69+i*55} y="216" width="7" height="7" fill="#3d3e35"/>)}
+ <g fill="#34352c" fontSize="7" textAnchor="middle" stroke="none"><text x="232" y="100">KITCHEN</text><text x="232" y="209">COVERED VERANDA</text><text x="228" y="125">LIVING / DINING</text><text x="120" y="96">UTILITY</text><text x="355" y="157">SUITE</text></g></>:plan?<><path strokeWidth="5" d="M71 54H406V222H71ZM170 54V108H71M170 222V168H71M290 54V109H345V54M290 222V170H406M170 108h25m60 0h35M170 168h25m60 0h35"/>
  <rect x="193" y="108" width="63" height="60" fill={"url(#"+hatch+")"}/>
  <path d="M170 108v27a27 27 0 0 0 27-27M290 170v-27a27 27 0 0 0-27 27M90 70h50v30H90zM90 77h50M90 180h50v30H90zM90 188h50M204 66h47v22h-47z"/>
  <g strokeWidth=".65">
@@ -33,9 +37,9 @@ export function Sheet({drawing:d,version:v}:{drawing:Drawing;version:DrawingVers
  <path d="M75 225 330 86H405V96H330L98 225" fill={"url(#"+hatch+")"}/></>:<>
  <path strokeWidth="3" d="M71 222V92H406V222ZM71 92H406V82H71ZM44 223H437"/>
  {Array.from({length:d.sheet==="A-201"?9:6},(_,i)=><rect key={i} x={80+i*(d.sheet==="A-201"?36:54)} y="103" width={d.sheet==="A-201"?35:53} height="110" fill={i%3===0?"url(#"+hatch+")":"none"}/>)}
- {kitchen?<><rect x="134" y="136" width="216" height="38" fill={b?"url(#"+hatch+")":"#fff"}/><rect x="105" y="174" width={b?270:180} height="48" fill="#faf9f3"/><path d={b?"M105 179h270M197 174v-14q8-10 16 0v4M150 179v43M195 179v43M240 179v43M285 179v43M330 179v43":"M105 179h180M150 179v43M195 179v43M240 179v43"}/><path d="M180 104v32h109v-32M234 104v31M143 144h29v17h-29zM152 153h10M319 150h20v9h-20z"/></>:d.sheet==="A-201"?<path d="M52 82H426V74H52ZM222 74V54H406V74M63 230H416M140 102v116M314 102v116"/>:<><rect x="154" y="136" width="170" height="86" fill="#fbfaf6"/><path d={d.sheet==="ID-02"?"M176 144h125v64H176z":"M162 177h153v44H162zM178 163h52v14h-52zM247 163h52v14h-52z"}/></>}</>}
- </g><g fill="#363832" fontFamily="monospace" fontSize="10"><text x="22" y="270">{d.title.toUpperCase()}</text><text x="22" y="282" fontSize="8">ILLUSTRATION / NOT FOR CONSTRUCTION</text><path d="M199 256v32M291 256v32" stroke="#43453d" strokeWidth=".6"/>
- <text x="205" y="268" fontSize="7">{project?.firm.toUpperCase().slice(0,18)}</text>
+ {kitchen?<><rect x="134" y="136" width="216" height="38" fill={b?"url(#"+hatch+")":"#fff"}/><rect x="105" y="174" width={b?270:180} height="48" fill="#faf9f3"/><path d={b?"M105 179h270M197 174v-14q8-10 16 0v4M150 179v43M195 179v43M240 179v43M285 179v43M330 179v43":"M105 179h180M150 179v43M195 179v43M240 179v43"}/><path d="M180 104v32h109v-32M234 104v31M143 144h29v17h-29zM152 153h10M319 150h20v9h-20z"/></>:d.sheet==="A-201"?<path d={d.projectId==="fernandes"?"M36 82L230 20L438 82ZM65 222H420": "M52 82H426V74H52ZM222 74V54H406V74M63 230H416M140 102v116M314 102v116"}/>:<><rect x="154" y="136" width="170" height="86" fill="#fbfaf6"/><path d={d.sheet==="ID-06"?"M160 189H326V220H160ZM190 176H240V189H190ZM245 176H295V189H245ZM149 128H336V220H149Z":d.sheet==="ID-02"?"M176 144h125v64H176z":"M162 177h153v44H162zM178 163h52v14h-52zM247 163h52v14h-52z"}/></>}</>}
+ </g><g fill="#363832" fontFamily="monospace" fontSize="10"><text x="22" y="270">{d.title.toUpperCase()}</text><text x="22" y="282" fontSize="8">DESIGN REVIEW / NOT FOR CONSTRUCTION</text><path d="M199 256v32M291 256v32" stroke="#43453d" strokeWidth=".6"/>
+ <text x="205" y="268" fontSize="7">{project?.firm}</text>
  <text x="205" y="281" fontSize="7">{formatDay(v.uploadedAt)}</text>
  <text x="298" y="269" fontSize="6">SCALE</text><text x="298" y="281" fontSize="8">NTS</text>
  <text x="365" y="276">{d.sheet}</text><text x="427" y="276">{v.label}</text></g>

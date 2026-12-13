@@ -12,7 +12,7 @@ export const SEED: LedgerData = {
       location: "Koregaon Park, Pune",
       typology: "Courtyard house",
       architect: "Ananya Deshpande",
-      firm: "Northlight",
+      firm: "Made by Shreeraj Inc.",
       cover: "/photos/mehta-house.jpg",
     },
     {
@@ -24,7 +24,7 @@ export const SEED: LedgerData = {
       location: "Indiranagar, Bengaluru",
       typology: "3BHK renovation",
       architect: "Ananya Deshpande",
-      firm: "Northlight",
+      firm: "Made by Shreeraj Inc.",
       cover: "/photos/iyer-living.jpg",
     },
   ],
@@ -498,7 +498,7 @@ export const SEED: LedgerData = {
       projectId: "iyer",
       phaseId: "ph-i-2",
       title: "TV wall feels tall",
-      body: "Aditi: Can the TV wall be a bit lower? The current mock feels tall for the room. Everything else can stay.",
+      body: "Aditi: Can the TV wall be a bit lower? The current TV position feels tall for the room. Everything else can stay.",
       status: "noted",
       actor: "Aditi Iyer",
       actorRole: "client",
@@ -700,3 +700,17 @@ export const SEED: LedgerData = {
     },
   ],
 };
+
+for(const done of [false,true]){
+ const id=done?"fernandes":"shah",phaseId=id+"-phase",clientName=done?"Rita Fernandes":"Dev Shah",name=done?"Fernandes villa":"Shah house",cover="/photos/"+id+".jpg";
+ SEED.projects.push({id,clientName,household:clientName,name,shortName:name,firm:"Made by Shreeraj Inc.",architect:"Ananya Deshpande",cover,location:done?"Assagao, Goa":"Thaltej, Ahmedabad",typology:done?"Garden villa":"Courtyard residence"});
+ SEED.phases.push({id:phaseId,projectId:id,name:done?"Handover":"Concept design",order:1,status:done?"completed":"current",clientRole:done?"Keep these drawings for future work.":"Review the courtyard layout and entry sequence.",span:done?"Nov 2026":"Dec 2026"});
+ const rows=done?[["Ground floor","Kitchen opens onto the garden veranda."],["Veranda elevation","Laterite piers and a clay tile roof over the full veranda."]]:[["Courtyard plan","The court brings light into the dining room without exposing it to the street."],["Entry elevation","A recessed balcony shades the entry. The brick screen keeps the stair private."]];
+ rows.forEach(([title,note],i)=>{
+ const drawingId=id+i,versionId=drawingId+"a",req="review-"+drawingId,createdAt="2026-"+(done?"10":"12")+"-0"+(i+1)+"T09:00:00Z",decidedAt=done?"2026-10-09T12:30:00Z":undefined,image=i?"/photos/"+id+"-inside.jpg":cover;
+ SEED.drawings.push({id:drawingId,projectId:id,phaseId,sheet:["A-101","A-201"][i],title,versions:[{id:versionId,label:"Rev A",uploadedAt:createdAt,note,image,status:done?"latest_approved":"pending"}]});
+ SEED.requests.push({id:req,drawingId,versionId,projectId:id,phaseId,title:title+", Rev A",kind:"drawing",image,prompt:note,status:done?"approved":"pending",createdAt,decidedAt,decidedBy:done?clientName:undefined});
+ SEED.decisions.push({id:req+"d",projectId:id,phaseId,drawingId,requestId:req,title,body:note,status:done?"approved":"pending",source:"approval_request",actor:done?clientName:"Ananya Deshpande",actorRole:done?"client":"architect",createdAt:decidedAt||createdAt,sentAt:createdAt,image})
+ });
+ if(done)SEED.invoices.push({id:"goa-final",projectId:id,phaseId,number:"INV-036",title:"Handover and final drawings",amount:125000,issuedAt:"2026-11-04T08:30:00Z",payment:{reference:"Bank transfer",date:"2026-11-10"},status:"paid",why:"Final fee instalment for the coordinated drawing set.",approvalIds:rows.map((_,i)=>"review-"+id+i)})
+}

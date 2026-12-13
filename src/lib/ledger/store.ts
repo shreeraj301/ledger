@@ -408,6 +408,13 @@ export const useLedger = create<LedgerState>()(
     {
       name: "ledger-mvp-v1",
       skipHydration: true,
+      merge:(saved:unknown,current:LedgerState)=>{
+        if(!saved)return current;
+        const old=saved as LedgerData;
+        const missing=SEED.projects.filter(p=>["shah","fernandes"].includes(p.id)&&!old.projects.some(x=>x.id===p.id));
+        const append=<T extends {projectId:string}>(a:T[],b:T[])=>[...a,...b.filter(x=>missing.some(p=>p.id===x.projectId))];
+        return {...current,...old,projects:[...old.projects.map(p=>({...p,firm:"Made by Shreeraj Inc."})),...missing],phases:append(old.phases,SEED.phases),drawings:append(old.drawings,SEED.drawings),decisions:append(old.decisions,SEED.decisions),requests:append(old.requests,SEED.requests),invoices:append(old.invoices,SEED.invoices)}
+      },
       partialize: (state) => ({
         activeProjectId: state.activeProjectId,
         projects: state.projects,

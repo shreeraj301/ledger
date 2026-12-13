@@ -1,5 +1,5 @@
 import {Viewer} from "./drawings";
-import {Receipt,Fees,InvoiceView} from "./records";
+import {Exports,Receipt,Fees,InvoiceView} from "./records";
 import {Sheet} from "./sheet";
 import {useCover} from "./studioTools";
 import { useEffect, useRef, useState } from "react";
@@ -18,10 +18,12 @@ function BrokenLink({what}:{what:string}){
 }
 export function ClientHome({ projectId }: { projectId: string }) {
   const { project, phases, requests, drawings, invoices, decisions: allDecisions } = useProjectData(projectId);
+  const [last]=useState(()=>{try{return localStorage.getItem("visit-"+projectId)}catch{return null}});
+  useEffect(()=>{try{localStorage.setItem("visit-"+projectId,new Date().toISOString())}catch{}},[projectId]);
   const [coverPosition]=useCover(project);
   const decisions = allDecisions
     .slice()
-    .filter((d) => d.status !== "pending")
+    .filter((d) => d.status !== "pending"&&d.source!=="meeting"&&d.source!=="whatsapp")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     ;
 
@@ -33,11 +35,12 @@ export function ClientHome({ projectId }: { projectId: string }) {
   const waiting = requests.filter((r) => r.status === "pending");
 
  return <ClientFrame>
- <header className="between"><Logo/><ThemeToggle/></header>
+ <header className="between"><Logo/><div className="actions"><ThemeToggle/><Link className="more" to="/">Studio ↗</Link></div></header>
  <section className="hero editable" style={{"--crop":coverPosition+"%"} as React.CSSProperties}>{project.cover&&<Photo src={project.cover} alt="" sizes="540px" eager/>}<div><span className="eyebrow">{project.location}</span><h1>{project.shortName.split(",")[0]}</h1></div></section>
  <small>Shared by {project.architect||project.firm} · No account needed</small>
  {current&&<div className="impact"><small>Current phase</small><h2>{current.name}</h2><p>{current.clientRole}</p></div>}
  <nav className="clientNav">{["For you","Drawings","Decisions","Fees"].map((x,i)=><button key={x} onClick={()=>document.getElementById("area"+i)?.scrollIntoView()}>{x}</button>)}</nav>
+ {last&&<small>{decisions.filter(d=>Date.parse(d.createdAt)>Date.parse(last)).length} updates since your last visit</small>}
  <h2 id="area0">For you</h2>
  {!waiting.length&&<p className="empty">You’re up to date.</p>}
  {waiting.map(r=><div key={r.id} className="request"><Link to="/approve/$requestId" params={{requestId:r.id}}>
@@ -52,7 +55,7 @@ export function ClientHome({ projectId }: { projectId: string }) {
  {decisions.map(d=><article key={d.id} className="invoice"><small>{sourceLabel(d.source)} · {formatDay(d.createdAt)}</small><h3>{d.title}</h3><p>{d.actor} · {d.body}</p>{d.requestId&&<Link className="more" to="/approve/$requestId" params={{requestId:d.requestId}}>View decision ↗</Link>}</article>)}
  {!decisions.length&&<p className="empty">Nothing recorded yet.</p>}
  <h2 id="area3" className="recent">Fees</h2>
- <Fees id={projectId}/>
+ <Exports owner={projectId}/><Fees id={projectId}/>
  {invoices.filter(i=>i.status!=="withdrawn").map(i=><article className="invoice" key={i.id}><small>{i.number} · {i.status==="draft"?"Proposed, nothing due":i.status}</small><h3>{i.title}</h3><p>{inr(i.amount)}</p><InvoiceView client i={i}/></article>)}
  </ClientFrame>
 }
@@ -70,7 +73,8 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
 
   const [view,open]=useState(false);
   const [mode, setMode] = useState<"none" | "comment" | "change">("none");
-  const [text, setText] = useState("");
+  const [text, setText] = useState(()=>{try{return localStorage.getItem("answer-"+requestId)||""}catch{return ""}});
+  useEffect(()=>{try{localStorage.setItem("answer-"+requestId,text)}catch{}},[text,requestId]);
   const [optionId, setOptionId] = useState(req?.selectedOptionId ?? "");
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -130,6 +134,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
       setError("Add your name so the record shows who agreed.");
       return;
     }
+    try{localStorage.removeItem("answer-"+requestId)}catch{}
     approveRequest(req.id, {
       optionId: optionId || undefined,
       decidedBy: approver.trim(),
@@ -140,7 +145,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
 
   return (
     <ClientFrame>
-      <header className="between"><Link to="/client/$projectId" params={{projectId:project.id}}><Logo/></Link><ThemeToggle/></header>
+      <header className="between"><Link to="/client/$projectId" params={{projectId:project.id}}><Logo/></Link><div className="actions"><ThemeToggle/><Link className="more" to="/">Studio ↗</Link></div></header>
 
       {/* The thing being decided is the largest text on the page; the project and phase sit above it as context. */}
       <p className="mt-10 text-sm text-muted">
@@ -186,11 +191,13 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
       ) : null}
 
       {drawing&&version&&<section className="reviewSheet">
-       <small>{drawing.sheet} · {version.label} · {version.file?"Page "+version.file.page:"Illustrative sheet"}</small>
+       <small>{drawing.sheet} · {version.label} · {version.file?"Page "+version.file.page:"Design review"}</small>
+       {version.marks?.filter(m=>!m.resolved).map((m,i)=><p key={m.id}>{i+1} · {m.body}</p>)}
        <button className="sheetButton" onClick={()=>open(true)}><Sheet drawing={drawing} version={version}/></button>
        <button className="btn" onClick={()=>open(true)}>{req.status==="pending"?"Review & add pins":"View drawing"} · {version.marks?.length||0} notes</button>
        {view&&<Viewer client d={{...drawing,versions:drawing.versions.filter(v=>v.id===version.id||v.uploadedAt<version.uploadedAt&&requests.some(r=>r.versionId===v.id))}} version={version} initial="Sheet" close={()=>open(false)}/>}
       </section>}
+      {req.kind==="drawing"&&req.status==="pending"&&<p>No additional fee or schedule change proposed.</p>}
       {req.kind==="change"&&<div className="impact"><small>{req.outOfScope?"Outside the agreed scope":"Change fee"}</small><span className="amount">{inr(req.feeImpact??0)}</span><p>{req.timeImpact}</p>{req.status==="pending"&&<small>This fee is added only if you agree.</small>}</div>}
       {req.status === "approved" ? (
         <div ref={resultRef} tabIndex={-1} className="response">
@@ -282,7 +289,6 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                   className="flex-1"
                   onClick={() => {
                     setMode(mode === "comment" ? "none" : "comment");
-                    setText("");
                     setError("");
                   }}
                 >
@@ -292,7 +298,6 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                   className="flex-1"
                   onClick={() => {
                     setMode(mode === "change" ? "none" : "change");
-                    setText("");
                     setError("");
                   }}
                 >
@@ -304,12 +309,13 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                   className="mt-3"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    if (!text.trim()) {
+                    const pins=version?.marks?.filter(m=>!m.resolved&&m.author===project.clientName).map(m=>m.body).join("\n")||"";
+                    if (!text.trim()&&!(mode==="change"&&pins)) {
                       setError(mode === "comment" ? "Write a short comment." : "Say what you’d like changed.");
                       return;
                     }
                     if (mode === "comment") addComment(req.id, text);
-                    else requestChange(req.id, text);
+                    else requestChange(req.id, [text,pins].filter(Boolean).join('\n'));
                     setText("");
                     setMode("none");
                     setError("");
@@ -351,6 +357,8 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         </p>
       ) : null}
 
+      {(req as any).group&&<section className="invoice"><h3>In this review</h3>{requests.filter(x=>(x as any).group===(req as any).group).map(x=><Link className="rowlink" key={x.id} to="/approve/$requestId" params={{requestId:x.id}}>{x.title}<StatusMark status={x.status}/></Link>)}</section>}
+      {req.status==="approved"&&requests.some(x=>x.projectId===req.projectId&&x.status==="pending")&&<Link className="btn primary" to="/approve/$requestId" params={{requestId:requests.find(x=>x.projectId===req.projectId&&x.status==="pending")!.id}}>Next review →</Link>}
       <footer className="mt-12 border-t border-hairline pt-6">
         <p className="text-sm text-body">
           Sent by {[project.architect, project.firm].filter(Boolean).join(", ")}

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./components/ledger/records.css";
 
+@import "./components/ledger/studio.css";
 :root {
  --paper:#fdfcf9;--side:#f4f3ee;--ink:#24261f;--sub:#65665e;--line:#e3e2db;--raised:#fff;--wash:#efeee8;--red:#a83a24;--tint:#f8e9e1;--green:#36624b;--gold:#855216;--ease:cubic-bezier(.2,.75,.2,1);
  color-scheme:light;

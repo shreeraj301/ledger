@@ -1,0 +1,594 @@
+body {
+  --shade: color-mix(in srgb, var(--ink) 5%, transparent);
+  --pop-ease: cubic-bezier(0.21, 0.8, 0.19, 1);
+}
+body :is(button, a, input, textarea, [role="separator"]):focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+body button:not(:disabled):not(.project4):not(.rubber-segment__item):active {
+  filter: brightness(0.93);
+  transition-duration: 70ms;
+}
+body .btn,
+body .icon,
+body .more,
+body .reset,
+body .record4,
+body .sheetLinks button,
+body .navItem,
+body .rail nav a {
+  transition:
+    background-color 0.16s,
+    color 0.14s,
+    border-color 0.16s,
+    filter 0.14s;
+}
+body .btn:disabled,
+body button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+body .icon:enabled:hover,
+body .more:hover,
+.rail .navItem:hover,
+.rail .projNav a:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+body .hero img,
+body .portrait4 .photo {
+  object-fit: cover;
+}
+body .folio4 .portrait4 {
+  isolation: isolate;
+}
+body .portrait4:has(.photo:not(.loaded)),
+body .roomView:has(.photo:not(.loaded)) {
+  background: linear-gradient(105deg, var(--wash) 25%, var(--side) 45%, var(--wash) 65%);
+  background-size: 260% 100%;
+  animation: loading4 1.6s ease-in-out infinite;
+}
+@keyframes loading4 {
+  to {
+    background-position: -160% 0;
+  }
+}
+@keyframes surface4 {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade4 {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 1;
+  }
+}
+body dialog[open]:not(.wide),
+body .pop,
+.toast > span,
+.folio4 article,
+.roomView,
+.viewStrip,
+.related [data-slot="panel"],
+.studio main > .page {
+  animation: surface4 0.22s var(--pop-ease) both;
+}
+body dialog::backdrop,
+.paper4,
+.folio4,
+.sheetIndex,
+.inspector4,
+.stages {
+  animation: fade4 0.2s ease-out;
+}
+body .folio4 article:nth-child(2) {
+  animation-delay: 25ms;
+}
+body .folio4 article:nth-child(3) {
+  animation-delay: 45ms;
+}
+body .folio4 article:nth-child(4) {
+  animation-delay: 60ms;
+}
+body .sheetIndex {
+  overflow: auto;
+  padding-inline: 12px;
+  scrollbar-width: thin;
+}
+body .sheetLinks button {
+  align-items: center;
+  grid-template-columns: 50px minmax(0, 1fr);
+  gap: 3px 9px;
+  padding: 10px 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+body .sheetLinks .thumbSheet {
+  grid-row: span 2;
+  display: block;
+  overflow: hidden;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+body .thumbSheet .sheet {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+body .sheetLinks button[aria-pressed="true"] .thumbSheet {
+  border-color: var(--red);
+}
+body .workspace4 .split4 {
+  cursor: col-resize;
+}
+body .workspace4 .split4:hover,
+body .workspace4 .split4:focus-visible {
+  background: var(--red);
+}
+body .workspace4 .inspector4 {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+body .related {
+  margin-top: 18px;
+}
+body .related > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding-block: 8px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 540;
+}
+.related button[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.record4 span {
+  line-height: 1.4;
+  text-align: left;
+}
+body .cam4 {
+  width: 28px;
+  height: 28px;
+  margin: -14px;
+  box-shadow: 0 0 0 4px #d458141c;
+  transition:
+    box-shadow 0.15s,
+    transform 0.2s;
+}
+body .cam4:hover:enabled {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 6px #d4581433;
+  z-index: 3;
+}
+body .cam4 svg {
+  width: 13px;
+  height: 13px;
+}
+body .paper4 .singlePin {
+  top: 9% !important;
+  left: 94% !important;
+}
+body .viewStrip {
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+body .viewStrip span {
+  font-size: 13px;
+}
+body .viewStrip .actions {
+  gap: 0;
+}
+body .tools4 .jumpSheet {
+  margin: 0 auto 0 0;
+  color: var(--red);
+}
+body .workspace4 .mat4 {
+  user-select: none;
+}
+body .paper4 svg {
+  display: block;
+  pointer-events: none;
+}
+body .folio4 button.project4:focus-visible {
+  border-radius: 8px;
+}
+body .rail .railTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+body .rail .railTop a {
+  min-width: 0;
+}
+body .rail .railTop button {
+  color: var(--sub);
+}
+body .rail nav {
+  position: relative;
+  isolation: isolate;
+}
+body .rail nav .navInk {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--wash);
+  pointer-events: none;
+}
+body .rail nav a[aria-current="page"] {
+  color: var(--red);
+  background: transparent;
+}
+body .rail nav a:hover {
+  background: var(--shade);
+}
+body .rail nav a[aria-current="page"] svg {
+  stroke-width: 1.8;
+}
+body .studio .navItem,
+body .studio .reset {
+  border-radius: 8px;
+}
+body .rail .projNav {
+  max-height: 35vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+body .rail {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+body .railEnd {
+  padding-top: 16px;
+}
+body .recall {
+  position: fixed;
+  z-index: 50;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 14px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+body .recall button {
+  padding: 6px 8px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body .recall button:hover {
+  background: #8883;
+}
+body .quickResult {
+  cursor: pointer;
+}
+body .finder [aria-selected="true"] {
+  background: var(--wash);
+}
+body .projectHeader .btn {
+  flex-shrink: 0;
+}
+body .sheetIndex .find input {
+  min-width: 0;
+}
+body .railRestore {
+  display: none;
+}
+body .deskHead .actions {
+  flex-wrap: wrap;
+}
+body .photoZoomLink {
+  cursor: zoom-in;
+}
+@media (min-width: 1100px) {
+  .studio.folded {
+    --rail: 0px;
+  }
+  .studio.folded .rail {
+    display: none;
+  }
+  body .folded .railRestore {
+    display: inline-flex;
+  }
+  body .workspace4 .sheetIndex,
+  body .workspace4 .inspector4 {
+    height: 100%;
+  }
+  body .sheetLinks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1099px) {
+  body .sheetLinks button {
+    grid-template-columns: 44px auto;
+    min-width: max-content;
+  }
+  body .sheetIndex {
+    overflow: visible;
+  }
+  body .sheetLinks {
+    display: flex;
+    gap: 4px;
+    max-width: 100%;
+  }
+  body .sheetLinks .thumbSheet {
+    width: 44px;
+  }
+  body .roomView .photo {
+    object-fit: cover;
+  }
+  body .workspace4 .viewStrip {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 740px) {
+  body .dialogMenu[open] {
+    margin: auto auto 0;
+    max-width: none;
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    max-height: 88dvh;
+  }
+  body .dialogMenu[open] .railEnd {
+    margin-top: 10px;
+  }
+  body .workspace4 .sheetIndex {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  body .sheetLinks button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  body .sheetLinks .thumbSheet {
+    width: 40px;
+  }
+  body .workspace4 .tools4 {
+    gap: 4px;
+  }
+  body .workspace4 .tools4 button {
+    font-size: 12px;
+  }
+  body .cam4 {
+    width: 26px;
+    height: 26px;
+    margin: -13px;
+    border-width: 1.5px;
+  }
+  body .viewStrip .more {
+    padding-inline: 3px;
+  }
+  body .workspace4 .viewStrip span {
+    font-size: 12px;
+  }
+  body .viewStrip .icon {
+    width: 28px;
+  }
+  body .bar .actions {
+    flex-shrink: 0;
+  }
+  body .vHead h1,
+  .caption4 h2 {
+    overflow-wrap: anywhere;
+  }
+  body .vHead > div {
+    min-width: 0;
+  }
+  body .recall {
+    bottom: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  body .cam4:hover:enabled,
+  body .project4:hover img {
+    transform: none !important;
+  }
+}
+
+.studioBoot {
+  min-height: 100dvh;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  letter-spacing: -0.06em;
+  font-size: 26px;
+}
+body .workspace4 .tools4 .pinControl {
+  margin-right: auto;
+}
+body .workspace4 .tools4 .jumpSheet {
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  body .workspace4 .tools4 {
+    gap: 0;
+    padding-inline: 6px;
+  }
+  body .workspace4 .tools4 .more {
+    padding-inline: 5px;
+  }
+  body .workspace4 .tools4 .more svg {
+    display: none;
+  }
+}
+
+body .hero .photoJump {
+  width: auto;
+  position: relative;
+  z-index: 1;
+  min-height: 38px;
+  gap: 8px;
+}
+body .hero .galleryJump {
+  margin: 0 auto 0 0;
+}
+body .hero .planJump {
+  margin-left: auto;
+}
+body .hero .collection4,
+body .collection4 {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+body .collection4 .frame4 {
+  width: 100%;
+  height: clamp(180px, calc(100dvh - 286px), 78vh);
+  display: grid;
+  place-items: center;
+  background: var(--side);
+  border-radius: 8px;
+  overflow: hidden;
+}
+body .collection4 .frame4 img.photo,
+body .collection4 .film4 img.photo {
+  position: static;
+  inset: auto;
+  transform: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+}
+body .film4 {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 4px;
+  justify-content: safe center;
+}
+body .film4 button {
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  flex: 0 0 85px;
+  height: 59px;
+  overflow: hidden;
+}
+body .film4 button[aria-pressed="true"] {
+  border-color: var(--red);
+}
+body .collection4 .film4 img.photo {
+  object-fit: cover;
+  border-radius: 4px;
+}
+body .menu4 {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  padding: 5px;
+  min-width: 178px;
+  z-index: 90;
+  box-shadow: 0 6px 20px #201d1212;
+  border-radius: 11px;
+  animation: fade4 0.16s ease;
+}
+body .menu4 [role="menuitem"] {
+  padding: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--ink);
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+}
+body .menu4 [role="menuitem"]:is(:hover, :focus, [data-highlighted]) {
+  background: var(--wash);
+}
+body .menu4 svg {
+  height: 16px;
+  width: 16px;
+  color: var(--sub);
+}
+body .folio4 article > .actions.cardMenu:has(.pinned4, [aria-expanded="true"]) {
+  opacity: 1;
+}
+body .folio4 .cardMenu .pinned4 {
+  width: 32px;
+  height: 32px;
+  background: var(--paper);
+  color: var(--red);
+  border-radius: 7px;
+  padding: 8px;
+}
+body .hero:has(.collection4) dialog {
+  color: var(--ink);
+  text-align: left;
+}
+@media (max-width: 620px) {
+  body .collection4 .frame4 {
+    height: min(60vw, 55dvh);
+  }
+  body .film4 button {
+    flex-basis: 64px;
+    height: 48px;
+  }
+  body .hero .photoJump {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}
+
+body .collection4 .frame4 {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+body .collection4 .frame4 .photo {
+  position: relative;
+  z-index: auto;
+  background: none;
+}
+body dialog:has(.collection4) .inside > .between:first-child {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  flex-direction: row;
+}
+body dialog:has(.collection4) h2 {
+  font-size: clamp(17px, 2vw, 22px);
+}
+body .menu4 [role="menuitem"]:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: -2px;
+}

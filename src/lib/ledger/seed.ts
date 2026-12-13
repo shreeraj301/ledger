@@ -714,3 +714,6 @@ for(const done of [false,true]){
  });
  if(done)SEED.invoices.push({id:"goa-final",projectId:id,phaseId,number:"INV-036",title:"Handover and final drawings",amount:125000,issuedAt:"2026-11-04T08:30:00Z",payment:{reference:"Bank transfer",date:"2026-11-10"},status:"paid",why:"Final fee instalment for the coordinated drawing set.",approvalIds:rows.map((_,i)=>"review-"+id+i)})
 }
+
+import {furnish} from "./atlas"
+furnish(SEED)

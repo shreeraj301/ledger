@@ -1,3 +1,4 @@
+import {Collection} from "./collection"
 import {RequiredText} from "./controls"
 import {useLedger} from "@/lib/ledger/store";
 import {Exports} from "./records";
@@ -24,16 +25,15 @@ export function TimelinePage(){
  const recent=[...decisions].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,3);
  const due=invoices.filter(i=>i.status==="due").reduce((n,i)=>n+i.amount,0);
  return <StudioShell title="Overview">
- <section className="hero editable" style={{"--crop":(draft??position)+"%"} as React.CSSProperties}>
+ <div className="vHead projectHeader"><div><h1>{project.shortName.split(",")[0]}</h1><span>{project.typology} · {project.location}</span></div><Link to="/drawings" className="btn primary">Open drawing desk <ArrowUpRight/></Link></div>
+ {project.cover&&<section className="hero editable" style={{"--crop":(draft??position)+"%"} as React.CSSProperties}>
  {project.cover&&<button className="adjust icon" aria-label="Reposition cover" data-tip="Reposition cover" onClick={()=>edit(draft===null?position:null)}><SlidersHorizontal/></button>}
  {project.cover&&<Photo src={project.cover} alt="" sizes="100vw" eager/>}
- <div><span className="eyebrow">{project.typology||"Project"}</span>
- <h1>{project.shortName.split(",")[0]}</h1>
- <div className="meta">{project.location&&<span><MapPin/>{project.location}</span>}<span><Users/>{project.household||project.clientName}</span></div></div>
- </section>
+ <Collection/>{drawings.find(d=>d.sheet==="A-101")&&<Link className="photoJump planJump" to="/drawings" hash={drawings.find(d=>d.sheet==="A-101")?.id}><FileText/> A-101 <ArrowUpRight/></Link>}
+ </section>}
  {draft!==null&&<div className="cropBar"><span>Cover position</span><input aria-label="Cover position" type="range" style={{"--level":draft+"%"} as React.CSSProperties} value={draft} onChange={e=>edit(+e.target.value)}/><button className="btn" onClick={()=>edit(null)}>Cancel</button><button className="btn primary" onClick={()=>{save(draft);edit(null)}}>Save</button></div>}
  <div className="between titles3" style={{marginTop:16}}><button className="more" onClick={()=>toggle(true)}>Edit project</button><Link className="more" to="/reviews">Reviews · {waiting.length} pending ↗</Link></div>
- {editing&&<Modal title="Project details" close={()=>toggle(false)}><form noValidate className="recStack" onSubmit={e=>{e.preventDefault();if(!e.currentTarget.checkValidity())return;const form=new FormData(e.currentTarget),get=(k:string)=>String(form.get(k)).trim();useLedger.setState({projects:useLedger.getState().projects.map(p=>p.id===project.id?{...p,name:get("Project"),shortName:get("Project"),location:get("Location"),typology:get("Type")}:p)});toggle(false)}}>{[["Project",project.shortName],["Location",project.location],["Type",project.typology]].map(([k,x])=><RequiredText key={k} label={k} name={k} initial={x}/>)}<button className="btn primary">Save changes</button></form></Modal>}
+ {editing&&<Modal title="Project details" close={()=>toggle(false)}><form noValidate className="recStack" onSubmit={e=>{e.preventDefault();if(!e.currentTarget.checkValidity())return;const form=new FormData(e.currentTarget),get=(k:string)=>String(form.get(k)).trim();useLedger.setState({projects:useLedger.getState().projects.map(p=>p.id===project.id?{...p,name:get("Project"),shortName:get("Project"),location:get("Location"),clientName:get("Client"),household:get("Household"),typology:get("Type")}:p)});toggle(false)}}>{[["Project",project.shortName],["Client",project.clientName],["Household",project.household],["Location",project.location],["Type",project.typology]].map(([k,x])=><RequiredText key={k} label={k} name={k} initial={x}/>)}<button className="btn primary">Save changes</button></form></Modal>}
  <ol className={phases.length===1?"stages single":"stages"} aria-label="Project timeline">{phases.map((p,i)=><li key={p.id} className={p.status}>
  <button onClick={()=>set(p.id)} aria-current={p.status==="current"?"step":undefined}><span className="node">{p.status==="completed"?<Check/>:i+1}</span>
  <span>{p.name}<small>{p.status==="current"?"In progress":p.span||"Upcoming"}</small></span></button></li>)}</ol>
@@ -43,7 +43,7 @@ export function TimelinePage(){
  {waiting.length===0&&changes.length>0&&<p className="empty">No requests waiting on the client.</p>}
  {waiting.map(r=><div className="request" key={r.id}>
  <Link to="/approve/$requestId" params={{requestId:r.id}}>
- {r.image?<Photo src={r.image} alt=""/>:<span className="fallback"><FileText/></span>}
+ {r.projectId==="mehta"&&r.kind==="drawing"?<span className="stamp4"><FileText/>{drawings.find(d=>d.id===r.drawingId)?.sheet}</span>:r.image?<Photo src={r.id==="req-m-puja"?"/photos/mehta-opening.jpg":r.image} alt=""/>:<span className="fallback"><FileText/></span>}
  <div><small className="kicker">{kindLabel(r.kind)} · {formatDay(r.createdAt)}</small><h3>{r.title}</h3>
  <small>{r.feeImpact?inr(r.feeImpact)+" additional fee":phases.find(p=>p.id===r.phaseId)?.name}</small></div></Link>
  <CopyLink requestId={r.id}/></div>)}

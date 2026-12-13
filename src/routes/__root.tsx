@@ -18,12 +18,6 @@ export const Route = createRootRoute({
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap",
-      },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
     ],
@@ -33,7 +27,7 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
-  useLedgerReady();
+  const ready=useLedgerReady();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -43,7 +37,7 @@ function RootComponent() {
       <body>
         <PreviewHostBridge />
         <AuthProvider>
-          <Outlet />
+          {ready?<Outlet />:<div className="studioBoot" role="status">Ledger</div>}
         </AuthProvider>
         <Scripts />
       </body>

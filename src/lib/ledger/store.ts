@@ -413,7 +413,7 @@ export const useLedger = create<LedgerState>()(
         const old=saved as LedgerData;
         const missing=SEED.projects.filter(p=>["shah","fernandes"].includes(p.id)&&!old.projects.some(x=>x.id===p.id));
         const append=<T extends {projectId:string}>(a:T[],b:T[])=>[...a,...b.filter(x=>missing.some(p=>p.id===x.projectId))];
-        return {...current,...old,projects:[...old.projects.map(p=>({...p,firm:"Made by Shreeraj Inc."})),...missing],phases:append(old.phases,SEED.phases),drawings:append(old.drawings,SEED.drawings),decisions:append(old.decisions,SEED.decisions),requests:append(old.requests,SEED.requests),invoices:append(old.invoices,SEED.invoices)}
+        return {...current,...old,projects:[...old.projects.map(p=>({...p,firm:"Made by Shreeraj Inc."})),...missing],phases:append(old.phases,SEED.phases),drawings:[...old.drawings,...SEED.drawings.filter(d=>!old.drawings.some(x=>x.projectId===d.projectId&&(d.id===x.id||d.sheet===x.sheet))&&(missing.some(p=>p.id===d.projectId)||old.projects.some(p=>p.id===d.projectId)))],decisions:append(old.decisions,SEED.decisions),requests:append(old.requests,SEED.requests),invoices:append(old.invoices,SEED.invoices)}
       },
       partialize: (state) => ({
         activeProjectId: state.activeProjectId,

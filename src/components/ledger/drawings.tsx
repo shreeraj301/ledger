@@ -1,3 +1,4 @@
+import {Workspace} from "./desk"
 import {Clear} from "./controls"
 import {Batch,Register} from "./batch";
 import {Upload,disciplines} from "./assets";
@@ -15,14 +16,14 @@ import { Maximize2, Minimize2, Minus, Plus, ChevronsLeftRight, List, LayoutGrid,
 
 import {Sheet} from "./sheet";
 import {Picker,phaseItems} from "./picker";
-export function Viewer({d,version,initial,close,client=false}:{d:Drawing;version:DrawingVersion;initial:string;close:()=>void;client?:boolean}){
+export function Viewer({photo,d,version,initial,close,client=false}:{photo?:string;d:Drawing;version:DrawingVersion;initial:string;close:()=>void;client?:boolean}){
  const [target,set]=useState(d.id),{drawings}=useProjectData(d.projectId)
  const active=target===d.id?d:drawings.find(x=>x.id===target)||d
  const [first,reset]=useState(true)
- return <Desk key={active.id} d={active} version={first?version:active.versions[0]} initial={first?initial:"Sheet"} client={client} close={close} navigate={k=>{set(k);reset(false)}}/>
+ return <Desk photo={first?photo:undefined} key={active.id} d={active} version={first?version:active.versions[0]} initial={first?initial:"Sheet"} client={client} close={close} navigate={k=>{set(k);reset(false)}}/>
 }
-function Desk({d,version,initial,close,client=false,navigate}:{navigate:(id:string)=>void;client?:boolean;d:Drawing;version:DrawingVersion;initial:string;close:()=>void}){
- const [mode,show]=useState(initial),[zoom,scale]=useState(1),[divider,move]=useState(48);
+function Desk({photo,d,version,initial,close,client=false,navigate}:{photo?:string;navigate:(id:string)=>void;client?:boolean;d:Drawing;version:DrawingVersion;initial:string;close:()=>void}){
+ const [mode,show]=useState(initial==="Entrance"?"Photo":initial),[zoom,scale]=useState(1),[divider,move]=useState(48);
  const [rev,pick]=useState(version.id),[full,expand]=useState(true);
  const [tools,attach]=useState<HTMLDivElement|null>(null);
  const canvas=useRef<HTMLDivElement>(null);
@@ -78,7 +79,7 @@ function Desk({d,version,initial,close,client=false,navigate}:{navigate:(id:stri
     onLostPointerCapture={()=>drag.current=null}
     onDragStart={e=>e.preventDefault()}>
     <div className="canvasInner" style={{width:zoom*100+"%","--zoom":zoom} as React.CSSProperties}>
-    {mode==="Photo"?<Photo src={v.image} alt={v.note} sizes="100vw" eager/>:
+    {mode==="Photo"?<Photo src={photo&&v.id===version.id?photo:v.image} alt={initial==="Entrance"&&v.id===version.id?"Courtyard entrance":v.note} sizes="100vw" eager/>:
      mode==="Side by side"?<div className="pair">{[before,after].map(item=><Sheet key={item.id} drawing={d} version={item}/>)}</div>:
      compare?<div className="wipe">
        <Sheet drawing={d} version={after}/>
@@ -133,6 +134,7 @@ function RegisterRow({d}:{d:Drawing}){
 export function DrawingsPage(){
  const {drawings,phases}=useProjectData();
  const hash=useRouterState({select:s=>s.location.hash.replace(/^#/,"")});
+ const [register,list]=useState(false)
  const [batch,importSet]=useState(false);
  const [order,sort]=useState("Recent"),[status,match]=useState("All");
  const [upload,add]=useState(false);
@@ -144,14 +146,15 @@ export function DrawingsPage(){
  },[hash]);
  const visible=drawings.filter(d=>(status==="All"||d.versions[0]?.status===status)&&(phase==="all"||d.phaseId===phase)&&(discipline==="all"||(d.discipline||d.sheet.split("-")[0])===discipline)&&
   (d.sheet+" "+d.title).toLowerCase().includes(q.trim().toLowerCase())).sort((a,b)=>order==="Recent"?Date.parse(b.versions[0].uploadedAt)-Date.parse(a.versions[0].uploadedAt):order==="Title"?a.title.localeCompare(b.title):a.sheet.localeCompare(b.sheet));
- return <StudioShell title="Drawings" action={<div className="actions"><button className="btn primary" onClick={()=>add(true)}><Plus/>Add drawing</button><button className="btn" onClick={()=>importSet(true)}>Import set</button><div className="segmented">{["List","Grid","Table"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div></div>}>
+ return <StudioShell title="Drawings"><div className="deskHead"><h1>Drawing desk</h1><div className="actions"><button className="btn" onClick={()=>list(!register)}>{register?"Workspace":"Register"}</button><button className="btn primary" onClick={()=>add(true)}><Plus/>Add drawing</button><button className="btn" onClick={()=>importSet(true)}>Import set</button>{register&&<div className="segmented">{["List","Grid","Table"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div>}</div></div>
  {upload&&<Upload close={()=>add(false)} done={()=>{add(false);match("All");search("");choose("all");filter("all")}}/>}
- <div className="drawingBar"><div className="find"><Search/><input type="search" aria-label="Find a drawing" placeholder="Sheet number or title" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div>
+ {!register&&drawings.length>0&&<Workspace key={hash} drawings={drawings} hash={hash}/>}<div hidden={!register&&!!drawings.length}><div className="drawingBar"><div className="find"><Search/><input type="search" aria-label="Find a drawing" placeholder="Sheet number or title" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div>
  <Picker label="Discipline" choices={[{id:"all",label:"All disciplines"},...disciplines]} choose={filter} value={discipline}/>
  <Picker label="Project phase" choices={[{id:"all",label:"All phases"},...phaseItems(phases)]} choose={choose} value={phase}/></div>
  <div className="between countLine"><small role="status">{visible.length} of {drawings.length} sheets</small><div className="actions"><Picker label="Drawing status" value={status} choose={match} choices={["All","draft","pending","latest_approved"].map(id=>({id,label:id==="All"?"All statuses":id.replace("_"," ")}))}/><Picker label="Sort" value={order} choose={sort} choices={["Recent","Title","Sheet"].map(id=>({id,label:id}))}/></div></div>
- {batch&&<Batch close={()=>{importSet(false);match("All");search("");filter("all");choose("all")}}/>}
+
  {layout==="Table"?<Register rows={visible} details={id=>{setLayout("List");requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"center"}))}}/>:<div className={layout==="Grid"?"registerGrid":"registerList"}>
  {visible.map(d=><RegisterRow key={d.id} d={d}/>)}</div>}
- {!drawings.length?<p className="empty">No sheets issued yet.</p>:!visible.length&&<button className="btn" onClick={()=>{match("All");search("");choose("all");filter("all")}}>Clear filters</button>}</StudioShell>
+ {!drawings.length?<p className="empty">No sheets issued yet.</p>:!visible.length&&<button className="btn" onClick={()=>{match("All");search("");choose("all");filter("all")}}>Clear filters</button>}</div>{batch&&<Batch close={()=>{importSet(false);list(true)}}/>}</StudioShell>
 }
+

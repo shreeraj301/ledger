@@ -11,13 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BillingRouteImport } from './routes/billing'
-import { Route as OverviewRouteImport } from './routes/overview'
-import { Route as ReviewsRouteImport } from './routes/reviews'
-import { Route as HistoryRouteImport } from './routes/history'
-import { Route as MeetingRouteImport } from './routes/meeting'
 import { Route as ChangesRouteImport } from './routes/changes'
 import { Route as DecisionsRouteImport } from './routes/decisions'
 import { Route as DrawingsRouteImport } from './routes/drawings'
+import { Route as HandoverRouteImport } from './routes/handover'
+import { Route as HistoryRouteImport } from './routes/history'
+import { Route as MaterialsRouteImport } from './routes/materials'
+import { Route as MeetingRouteImport } from './routes/meeting'
+import { Route as OverviewRouteImport } from './routes/overview'
+import { Route as ReviewsRouteImport } from './routes/reviews'
+import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as ApproveRequestIdRouteImport } from './routes/approve.$requestId'
 import { Route as CTokenRouteImport } from './routes/c.$token'
@@ -35,26 +38,6 @@ const BillingRoute = BillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OverviewRoute = OverviewRouteImport.update({
-  id: '/overview',
-  path: '/overview',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReviewsRoute = ReviewsRouteImport.update({
-  id: '/reviews',
-  path: '/reviews',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryRoute = HistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MeetingRoute = MeetingRouteImport.update({
-  id: '/meeting',
-  path: '/meeting',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ChangesRoute = ChangesRouteImport.update({
   id: '/changes',
   path: '/changes',
@@ -68,6 +51,41 @@ const DecisionsRoute = DecisionsRouteImport.update({
 const DrawingsRoute = DrawingsRouteImport.update({
   id: '/drawings',
   path: '/drawings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HandoverRoute = HandoverRouteImport.update({
+  id: '/handover',
+  path: '/handover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaterialsRoute = MaterialsRouteImport.update({
+  id: '/materials',
+  path: '/materials',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeetingRoute = MeetingRouteImport.update({
+  id: '/meeting',
+  path: '/meeting',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OverviewRoute = OverviewRouteImport.update({
+  id: '/overview',
+  path: '/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewsRoute = ReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoomsRoute = RoomsRouteImport.update({
+  id: '/rooms',
+  path: '/rooms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -104,13 +122,16 @@ const CTokenApproveRequestIdRoute = CTokenApproveRequestIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
-  '/overview': typeof OverviewRoute
-  '/reviews': typeof ReviewsRoute
-  '/history': typeof HistoryRoute
-  '/meeting': typeof MeetingRoute
   '/changes': typeof ChangesRoute
   '/decisions': typeof DecisionsRoute
   '/drawings': typeof DrawingsRoute
+  '/handover': typeof HandoverRoute
+  '/history': typeof HistoryRoute
+  '/materials': typeof MaterialsRoute
+  '/meeting': typeof MeetingRoute
+  '/overview': typeof OverviewRoute
+  '/reviews': typeof ReviewsRoute
+  '/rooms': typeof RoomsRoute
   '/sign-in': typeof SignInRoute
   '/approve/$requestId': typeof ApproveRequestIdRoute
   '/c/$token': typeof CTokenRouteWithChildren
@@ -121,13 +142,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
-  '/overview': typeof OverviewRoute
-  '/reviews': typeof ReviewsRoute
-  '/history': typeof HistoryRoute
-  '/meeting': typeof MeetingRoute
   '/changes': typeof ChangesRoute
   '/decisions': typeof DecisionsRoute
   '/drawings': typeof DrawingsRoute
+  '/handover': typeof HandoverRoute
+  '/history': typeof HistoryRoute
+  '/materials': typeof MaterialsRoute
+  '/meeting': typeof MeetingRoute
+  '/overview': typeof OverviewRoute
+  '/reviews': typeof ReviewsRoute
+  '/rooms': typeof RoomsRoute
   '/sign-in': typeof SignInRoute
   '/approve/$requestId': typeof ApproveRequestIdRoute
   '/client/$projectId': typeof ClientProjectIdRoute
@@ -138,13 +162,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
-  '/overview': typeof OverviewRoute
-  '/reviews': typeof ReviewsRoute
-  '/history': typeof HistoryRoute
-  '/meeting': typeof MeetingRoute
   '/changes': typeof ChangesRoute
   '/decisions': typeof DecisionsRoute
   '/drawings': typeof DrawingsRoute
+  '/handover': typeof HandoverRoute
+  '/history': typeof HistoryRoute
+  '/materials': typeof MaterialsRoute
+  '/meeting': typeof MeetingRoute
+  '/overview': typeof OverviewRoute
+  '/reviews': typeof ReviewsRoute
+  '/rooms': typeof RoomsRoute
   '/sign-in': typeof SignInRoute
   '/approve/$requestId': typeof ApproveRequestIdRoute
   '/c/$token': typeof CTokenRouteWithChildren
@@ -157,13 +184,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/billing'
-    | '/overview'
-    | '/reviews'
-    | '/history'
-    | '/meeting'
     | '/changes'
     | '/decisions'
     | '/drawings'
+    | '/handover'
+    | '/history'
+    | '/materials'
+    | '/meeting'
+    | '/overview'
+    | '/reviews'
+    | '/rooms'
     | '/sign-in'
     | '/approve/$requestId'
     | '/c/$token'
@@ -174,13 +204,16 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/billing'
-    | '/overview'
-    | '/reviews'
-    | '/history'
-    | '/meeting'
     | '/changes'
     | '/decisions'
     | '/drawings'
+    | '/handover'
+    | '/history'
+    | '/materials'
+    | '/meeting'
+    | '/overview'
+    | '/reviews'
+    | '/rooms'
     | '/sign-in'
     | '/approve/$requestId'
     | '/client/$projectId'
@@ -190,13 +223,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/billing'
-    | '/overview'
-    | '/reviews'
-    | '/history'
-    | '/meeting'
     | '/changes'
     | '/decisions'
     | '/drawings'
+    | '/handover'
+    | '/history'
+    | '/materials'
+    | '/meeting'
+    | '/overview'
+    | '/reviews'
+    | '/rooms'
     | '/sign-in'
     | '/approve/$requestId'
     | '/c/$token'
@@ -208,13 +244,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BillingRoute: typeof BillingRoute
-  OverviewRoute: typeof OverviewRoute
-  ReviewsRoute: typeof ReviewsRoute
-  HistoryRoute: typeof HistoryRoute
-  MeetingRoute: typeof MeetingRoute
   ChangesRoute: typeof ChangesRoute
   DecisionsRoute: typeof DecisionsRoute
   DrawingsRoute: typeof DrawingsRoute
+  HandoverRoute: typeof HandoverRoute
+  HistoryRoute: typeof HistoryRoute
+  MaterialsRoute: typeof MaterialsRoute
+  MeetingRoute: typeof MeetingRoute
+  OverviewRoute: typeof OverviewRoute
+  ReviewsRoute: typeof ReviewsRoute
+  RoomsRoute: typeof RoomsRoute
   SignInRoute: typeof SignInRoute
   ApproveRequestIdRoute: typeof ApproveRequestIdRoute
   CTokenRoute: typeof CTokenRouteWithChildren
@@ -237,34 +276,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BillingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/overview': {
-      id: '/overview'
-      path: '/overview'
-      fullPath: '/overview'
-      preLoaderRoute: typeof OverviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reviews': {
-      id: '/reviews'
-      path: '/reviews'
-      fullPath: '/reviews'
-      preLoaderRoute: typeof ReviewsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history': {
-      id: '/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof HistoryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/meeting': {
-      id: '/meeting'
-      path: '/meeting'
-      fullPath: '/meeting'
-      preLoaderRoute: typeof MeetingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/changes': {
       id: '/changes'
       path: '/changes'
@@ -284,6 +295,55 @@ declare module '@tanstack/react-router' {
       path: '/drawings'
       fullPath: '/drawings'
       preLoaderRoute: typeof DrawingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/handover': {
+      id: '/handover'
+      path: '/handover'
+      fullPath: '/handover'
+      preLoaderRoute: typeof HandoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/materials': {
+      id: '/materials'
+      path: '/materials'
+      fullPath: '/materials'
+      preLoaderRoute: typeof MaterialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meeting': {
+      id: '/meeting'
+      path: '/meeting'
+      fullPath: '/meeting'
+      preLoaderRoute: typeof MeetingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/overview': {
+      id: '/overview'
+      path: '/overview'
+      fullPath: '/overview'
+      preLoaderRoute: typeof OverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reviews': {
+      id: '/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rooms': {
+      id: '/rooms'
+      path: '/rooms'
+      fullPath: '/rooms'
+      preLoaderRoute: typeof RoomsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -347,13 +407,16 @@ const CTokenRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BillingRoute: BillingRoute,
-  OverviewRoute: OverviewRoute,
-  ReviewsRoute: ReviewsRoute,
-  HistoryRoute: HistoryRoute,
-  MeetingRoute: MeetingRoute,
   ChangesRoute: ChangesRoute,
   DecisionsRoute: DecisionsRoute,
   DrawingsRoute: DrawingsRoute,
+  HandoverRoute: HandoverRoute,
+  HistoryRoute: HistoryRoute,
+  MaterialsRoute: MaterialsRoute,
+  MeetingRoute: MeetingRoute,
+  OverviewRoute: OverviewRoute,
+  ReviewsRoute: ReviewsRoute,
+  RoomsRoute: RoomsRoute,
   SignInRoute: SignInRoute,
   ApproveRequestIdRoute: ApproveRequestIdRoute,
   CTokenRoute: CTokenRouteWithChildren,

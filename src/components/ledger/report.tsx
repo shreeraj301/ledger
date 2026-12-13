@@ -13,7 +13,7 @@ export function summary(data:Data){
 export function receiptLines(data:Data,r:ApprovalRequest){
  const d=data.drawings.find(x=>x.id===r.drawingId),v=d?.versions.find(x=>x.id===r.versionId),o=r.options?.find(x=>x.id===r.selectedOptionId),snap=r.receipt;
  return [snap?.project||data.project?.name,snap?.firm||data.project?.firm,snap?.phase||data.phases.find(x=>x.id===r.phaseId)?.name,
- snap?.sheet||(v?d?.sheet+" · "+v.label:""),r.prompt,o?"Selected · "+o.label+" · "+o.note:"",
+ snap?.sheet||(v?d?.sheet+" · "+v.label:""),r.original?"Original scope · "+r.original:"",r.affected?.length?"Affected sheets · "+r.affected.join(", "):"",r.prompt,o?"Selected · "+o.label+" · "+o.note:"",
  "Approved by "+(r.decidedBy||"Name unavailable")+(r.decidedAt?" · "+formatWhen(r.decidedAt)+" IST":""),
  (r.outOfScope?"Outside original scope · ":"")+(r.feeImpact?inr(r.feeImpact):"No additional fee recorded")+" · "+(r.timeImpact||"No timing change recorded"),
  snap?.invoice||data.invoices.find(i=>i.approvalIds.includes(r.id))?.number,r.comment,
@@ -42,13 +42,13 @@ export async function makeFile(data:Data,req?:ApprovalRequest,invoice?:Invoice,z
  const c=canvas.getContext("2d")!;
  const accent="#963d24",ink="#272720",muted="#595950";
  const label=req?"Approval receipt":invoice?"Invoice":"Project record";
- let y=0,n=0;
+ let y=0,n=0;const copy:{t:string;y:number;size:number}[]=[];const plain=await pdf.embedFont("Helvetica");
  const font=(size:number,serif=false)=>size+"px "+(serif?"Georgia, serif":"Arial, sans-serif");
  function rule(at:number){c.fillStyle="#d8d5c9";c.fillRect(88,at,1064,2)}
  async function page(){
   if(n){
    const jpg=await pdf.embedJpg(canvas.toDataURL("image/jpeg",.94));
-   const out=pdf.addPage([595.28,841.89]);out.drawImage(jpg,{x:0,y:0,width:595.28,height:841.89})
+   const out=pdf.addPage([595.28,841.89]);out.drawImage(jpg,{x:0,y:0,width:595.28,height:841.89});for(const row of copy.splice(0)){const t=row.t.replace(/₹/g,"Rs. ").replace(/[^\x20-\x7e\xa0-\xff]/g," ");out.drawText(t,{x:42.25,y:841.89-row.y*.48,font:plain,size:Math.min(row.size*.48,505/Math.max(.01,plain.widthOfTextAtSize(t,1))),opacity:0})}
   }
   n++;c.fillStyle="#fffef9";c.fillRect(0,0,1240,1754);
   c.fillStyle=accent;c.fillRect(88,70,10,44);c.font=font(46,true);c.fillStyle=ink;c.fillText("Ledger",118,108);
@@ -59,7 +59,7 @@ export async function makeFile(data:Data,req?:ApprovalRequest,invoice?:Invoice,z
  async function line(value:string,size=29,color=ink,serif=false){
   if(!value)return;
   const f=font(size,serif),step=Math.ceil(size*1.38);c.font=f;
-  async function draw(t:string){if(y+step>1600)await page();c.font=f;c.fillStyle=color;c.fillText(t,88,y+size);y+=step}
+  async function draw(t:string){if(y+step>1600)await page();c.font=f;c.fillStyle=color;copy.push({t,y:y+size,size});c.fillText(t,88,y+size);y+=step}
   for(const part of value.split("\n")){
    let row="";
    for(const token of part.split(/\s+/)){
@@ -126,7 +126,7 @@ export async function makeFile(data:Data,req?:ApprovalRequest,invoice?:Invoice,z
     }
    }
    await page();await heading("Decision log");
-   for(const d of [...decisions].sort((a,b)=>a.createdAt.localeCompare(b.createdAt))){await heading(d.title);await line(formatWhen(d.createdAt)+" · "+d.actor+" · "+d.status.replaceAll("_"," "),24,accent);await line(d.body)}
+   for(const d of [...decisions].sort((a,b)=>a.createdAt.localeCompare(b.createdAt))){await heading(d.title);await line(formatWhen(d.createdAt)+" · "+d.actor+" · "+d.status.replaceAll("_"," "),24,accent);await line(d.body);for(const a of d.amendments||[])await line(formatWhen(a.at)+" · "+a.body)}
    await heading("Changes");
    for(const r of requests.filter(x=>x.kind==="change")){await line(r.title+" · "+r.status.replaceAll("_"," "));await line([r.prompt,inr(r.feeImpact||0),r.timeImpact,r.changeNote].filter(Boolean).join(" · "),26,muted)}
    for(const r of requests.filter(x=>x.status==="approved")){await page();await receipt(r)}

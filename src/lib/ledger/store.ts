@@ -14,6 +14,7 @@ import type {
 } from "./types";
 
 export interface CreateRequestInput {
+  original?:string;affected?:string[];room?:string;options?:ApprovalRequest["options"];
   projectId: string;
   phaseId: string;
   title: string;
@@ -200,6 +201,7 @@ export const useLedger = create<LedgerState>()(
         if (!project) return;
         const now = new Date().toISOString();
         const trimmed = note.trim();
+        if(!trimmed||req.versionId&&!state.drawings.some(d=>d.id===req.drawingId&&d.versions.some(v=>v.id===req.versionId&&v.status==="pending")))return;
         const requests = state.requests.map((r) =>
           r.id === id
             ? { ...r, status: "change_requested" as const, changeNote: trimmed, decidedAt: now, decidedBy: project.clientName }
@@ -307,7 +309,7 @@ export const useLedger = create<LedgerState>()(
           drawingId: input.drawingId,
           versionId: input.versionId,
           title: input.title.trim(),
-          kind: input.kind,
+          kind: input.kind,original:input.original,affected:input.affected,room:input.room,options:input.options,
           prompt: input.prompt.trim(),
           image,
           status: "pending",

@@ -3,7 +3,7 @@ import {Picker} from "./picker";
 import {PanelLeftClose,PanelLeftOpen} from "lucide-react"
 import {photoSource} from "./primitives"
 import {Archive, Palette, Toast, useStudioProjects, type Panel} from "./studioTools";
-import {Search, Library} from "lucide-react";
+import {ClipboardCheck,BookOpen,Boxes,PanelsTopLeft as RoomsIcon,Search, Library} from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { PanelsTopLeft, Layers, MessagesSquare, GitPullRequest, Receipt, Plus, ArrowUpRight, RotateCcw, X, Menu, ChevronRight } from "lucide-react";
 import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
@@ -12,8 +12,8 @@ import { ThemeToggle } from "./theme";
 import { useLedger } from "@/lib/ledger/store";
 
 const nav = [
-  ["/","Studio",Library],["/overview","Overview",PanelsTopLeft],["/drawings","Drawings",Layers],["/reviews","Reviews",MessagesSquare],["/decisions","Decisions",MessagesSquare],
-  ["/changes","Changes",GitPullRequest],["/billing","Fees",Receipt],["/history","Project rewind",RotateCcw]
+  ["/","Studio",Library],["/overview","Overview",PanelsTopLeft],["/drawings","Drawings",Layers],["/reviews","Reviews",ClipboardCheck],["/decisions","Decisions",MessagesSquare],
+  ["/changes","Changes",GitPullRequest],["/billing","Fees",Receipt],["/rooms","Rooms",RoomsIcon],["/materials","Materials",Boxes],["/history","Project rewind",RotateCcw],["/handover","Handover",BookOpen]
 ] as const;
 
 export function Logo(){
@@ -69,7 +69,7 @@ export function StudioShell({title,children,action}:{title:string;children:React
    choose={id=>{setProject(id);window.scrollTo(0,0);close();window.dispatchEvent(new CustomEvent("ledger-notice",{detail:choices.find(p=>p.id===id)?.label}))}}
    footer={<><button type="button" onClick={()=>open("archive")}><Library/>All projects</button><button type="button" onClick={()=>open("add")}><Plus/>New project</button></>}/>
   </>}<nav className="vNav"><span aria-hidden className="navInk" style={{top:42*nav.findIndex(item=>item[0]===path)}}/>{nav.filter(([url])=>!home||url==="/").map(([url,label,Icon])=><Link key={url} to={url} onClick={close} aria-current={path===url?"page":undefined}><Icon/>{url==="/"?"Projects":url==="/drawings"?"Drawing desk":label}</Link>)}</nav>
- {home&&<><button className="navItem" onClick={()=>{close();window.dispatchEvent(new Event("inbox"))}}><MessagesSquare/>Review inbox</button><button className="navItem" onClick={()=>{close();window.dispatchEvent(new Event("activity"))}}><RotateCcw/>Activity</button>
+ {home&&<><button className="navItem" onClick={()=>{close();location.assign("/reviews#studio")}}><MessagesSquare/>Review inbox</button><button className="navItem" onClick={()=>{close();window.dispatchEvent(new Event("activity"))}}><RotateCcw/>Activity</button>
  <div className="projNav">{choices.map(c=><Link key={c.id} to="/overview" onClick={()=>{close();setProject(c.id)}}>{c.image?<img src={photoSource(c.image).replace(".webp","-sm.webp")} alt=""/>:<Library/>}<span>{c.label}</span></Link>)}</div></>}
   <div className="railEnd"><button className="reset" onClick={()=>open("archive")}><Library/>All projects</button><Link to="/meeting" className="reset"><PanelsTopLeft/>Meeting mode</Link>
   <div className="user"><span>{(project.architect||project.firm).split(" ").map(x=>x[0]).join("").slice(0,2)}</span><div>{project.architect||project.firm}<small>{project.architect?project.firm:"Studio"}</small></div></div></div>

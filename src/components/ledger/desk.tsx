@@ -1,3 +1,4 @@
+import {Walk} from "./time"
 import { plot, plots, picture } from "@/lib/ledger/atlas";
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/react/collapsible";
 import { ChevronDown, ArrowRight } from "lucide-react";
@@ -162,7 +163,7 @@ export function Workspace({ drawings, hash }: { drawings: Drawing[]; hash: strin
       <div className="indexLine">Sheet details</div>
       <StatusMark status={v.status === "latest_approved" ? "approved" : v.status} />
       <h3>{d.title}</h3>
-      <p>{v.note}</p>
+      <p>{v.note}</p><Walk key={v.id} d={d} v={v}/>
       {!v.file && (
         <button
           className="roomView"

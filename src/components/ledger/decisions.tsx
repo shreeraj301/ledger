@@ -1,3 +1,4 @@
+import {Inspect} from "./inbox"
 import {Clear} from "./controls"
 import {Receipt} from "./records";
 import {Calendar, dayKey} from "./calendar";
@@ -263,7 +264,7 @@ export function DecisionsPage() {
                       {formatWhen(decision.createdAt)}
                     </time>
                   </div>
-                  <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.requestId?<Link className="textlink" to="/approve/$requestId" params={{requestId:decision.requestId}}>{decision.title} ↗</Link>:decision.title}</h2>
+                  <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.requestId?<Link className="textlink" to="/approve/$requestId" params={{requestId:decision.requestId}}>{decision.title} ↗</Link>:decision.title}</h2><Inspect d={decision}/>
                   {decision.status==="approved"&&requests.filter(r=>r.id===decision.requestId&&r.status==="approved").map(r=><details className="history24" key={r.id}><summary>View approval receipt</summary><Receipt studio r={r}/></details>)}
                   {decision.body !== decision.title ? <p className="mt-1 text-sm text-body">{decision.body}</p> : null}
                   <p className="mt-2 text-sm text-muted">

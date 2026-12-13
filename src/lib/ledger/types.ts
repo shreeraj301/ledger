@@ -7,7 +7,14 @@ export type DecisionSource = "whatsapp" | "approval_request" | "meeting" | "note
 export type InvoiceStatus = "paid" | "due" | "draft" | "withdrawn";
 export type ActorRole = "architect" | "client";
 
+export type Finish={id:string;name:string;category:string;spec:string;photo:string;position:string;care:string;rate?:string;source?:string;supplier?:string}
+export type Room={name:string; sheets:string[]; finishes:string[]}
+export type Board={room:string;items:Finish[];weights:number[];label:string}
 export interface Project {
+  boards?:Record<string,Board>;
+  finishes?:Finish[];
+  rooms?:Room[];
+  documents?:{label:string;detail:string;type:string}[];
   id: string;
   name: string;
   shortName: string;
@@ -57,6 +64,7 @@ export interface Drawing {
 }
 
 export interface RequestOption {
+  board?:Board;
   id: string;
   label: string;
   image: string;
@@ -64,6 +72,13 @@ export interface RequestOption {
 }
 
 export interface ApprovalRequest {
+  group?:string;
+  deadline?:string;
+  followUp?:string;
+  original?:string;
+  affected?:string[];
+  room?:string;
+  responses?:{actor:string;body:string;at:string}[];
   id: string;
   projectId: string;
   phaseId: string;
@@ -89,6 +104,9 @@ export interface ApprovalRequest {
 }
 
 export interface Decision {
+  versionId?:string;
+  related?:string;
+  amendments?:{body:string;at:string}[];
   id: string;
   projectId: string;
   phaseId: string;

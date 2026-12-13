@@ -717,3 +717,7 @@ for(const done of [false,true]){
 
 import {furnish} from "./atlas"
 furnish(SEED)
+for(const r of SEED.requests){
+ if(r.id==="req-m-puja"){r.original="Retain the study off the courtyard.";r.affected=["A-101","ID-05"];r.room="Study"}
+ if(r.id==="req-i-wardrobe"){r.original="Keep the freestanding wardrobe.";r.affected=["ID-07","ID-08"];r.room="Guest room"}
+}

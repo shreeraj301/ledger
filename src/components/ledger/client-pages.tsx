@@ -1,3 +1,8 @@
+import {Walk} from "./time"
+import {Thread} from "./inbox"
+import {Palette} from "./spaces"
+import {Book,verified} from "./book"
+import {shareable} from "@/lib/ledger/spec"
 import {Viewer} from "./drawings";
 import {Exports,Receipt,Fees,InvoiceView} from "./records";
 import {Sheet} from "./sheet";
@@ -18,12 +23,12 @@ function BrokenLink({what}:{what:string}){
 }
 export function ClientHome({ projectId }: { projectId: string }) {
   const { project, phases, requests, drawings, invoices, decisions: allDecisions } = useProjectData(projectId);
-  const [last]=useState(()=>{try{return localStorage.getItem("visit-"+projectId)}catch{return null}});
+  const [tab,select]=useState(0);const [last]=useState(()=>{try{return localStorage.getItem("visit-"+projectId)}catch{return null}});
   useEffect(()=>{try{localStorage.setItem("visit-"+projectId,new Date().toISOString())}catch{}},[projectId]);
   const [coverPosition]=useCover(project);
   const decisions = allDecisions
     .slice()
-    .filter((d) => d.status !== "pending"&&d.source!=="meeting"&&d.source!=="whatsapp")
+    .filter(shareable)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     ;
 
@@ -37,26 +42,24 @@ export function ClientHome({ projectId }: { projectId: string }) {
  return <ClientFrame>
  <header className="between"><Logo/><div className="actions"><ThemeToggle/><Link className="more" to="/">Studio ↗</Link></div></header>
  <section className="hero editable" style={{"--crop":coverPosition+"%"} as React.CSSProperties}>{project.cover&&<Photo src={project.cover} alt="" sizes="540px" eager/>}<div><span className="eyebrow">{project.location}</span><h1>{project.shortName.split(",")[0]}</h1></div></section>
- <small>Shared by {project.architect||project.firm} · No account needed</small>
- {current&&<div className="impact"><small>Current phase</small><h2>{current.name}</h2><p>{current.clientRole}</p></div>}
- <nav className="clientNav">{["For you","Drawings","Decisions","Fees"].map((x,i)=><button key={x} onClick={()=>document.getElementById("area"+i)?.scrollIntoView()}>{x}</button>)}</nav>
+ <nav className="clientNav nav5">{["For you","Drawings","Decisions","Fees","Book"].map((x,i)=><button key={x} aria-pressed={tab===i} onClick={()=>select(i)}>{x}</button>)}</nav>{tab===0&&<><div className="between stage5"><h2>{current?.name||"Project stages"}</h2><small>{project.architect||project.firm}</small></div><p>{current?.clientRole}</p><details className="line5"><summary>Project stages</summary>{phases.map(x=><div key={x.id} className="line5"><small>{x.status} · {x.span}</small>{x.name}</div>)}</details>
  {last&&<small>{decisions.filter(d=>Date.parse(d.createdAt)>Date.parse(last)).length} updates since your last visit</small>}
- <h2 id="area0">For you</h2>
+ <h2 id="area0">{waiting.length?waiting.length+" awaiting your review":"For you"}</h2>
  {!waiting.length&&<p className="empty">You’re up to date.</p>}
  {waiting.map(r=><div key={r.id} className="request"><Link to="/approve/$requestId" params={{requestId:r.id}}>
- {r.image&&<Photo src={r.image} alt=""/>}<div><small>{kindLabel(r.kind)} {r.feeImpact? " · "+inr(r.feeImpact):""}</small><h3>{r.title}</h3><StatusMark status={r.status}/></div></Link></div>)}
- <h2 className="recent" id="area1">Approved drawings</h2>
- {drawings.flatMap(d=>d.versions.filter(v=>v.status==="latest_approved").map(v=>{
+ {(r.image||r.options?.[0]?.image)&&<Photo src={r.image||r.options![0].image} alt=""/>}<div><small>{r.deadline&&"By "+r.deadline+" · "}{r.room?"Material selection":kindLabel(r.kind)} {r.feeImpact? " · "+inr(r.feeImpact):""}</small><h3>{r.title}</h3><StatusMark status={r.status}/></div></Link></div>)}
+ </>}{tab===1&&<><h2 className="recent" id="area1">Approved drawings</h2>
+ {drawings.flatMap(d=>d.versions.filter(v=>verified(v,requests)).map(v=>{
  const r=requests.find(x=>x.versionId===v.id&&x.status==="approved");
- return <article className="invoice" key={v.id}><small>{d.sheet} · {v.label}</small><h3>{d.title}</h3><Sheet drawing={d} version={v}/>{r&&<Link className="more" to="/approve/$requestId" params={{requestId:r.id}}>View approval ↗</Link>}</article>
+ return <article className="invoice" key={v.id}><small>{d.sheet} · {v.label}</small><h3>{d.title}</h3><Sheet drawing={d} version={v}/><Walk client d={d} v={v}/>{r&&<Link className="more" to="/approve/$requestId" params={{requestId:r.id}}>View approval ↗</Link>}</article>
  }))}
- {!drawings.some(d=>d.versions.some(v=>v.status==="latest_approved"))&&<p className="empty">Approved sheets will appear here.</p>}
- <h2 className="recent" id="area2">Decisions</h2>
+ {!drawings.some(d=>d.versions.some(v=>verified(v,requests)))&&<p className="empty">Approved sheets will appear here.</p>}
+ </>}{tab===2&&<><h2 className="recent" id="area2">Decisions</h2>
  {decisions.map(d=><article key={d.id} className="invoice"><small>{sourceLabel(d.source)} · {formatDay(d.createdAt)}</small><h3>{d.title}</h3><p>{d.actor} · {d.body}</p>{d.requestId&&<Link className="more" to="/approve/$requestId" params={{requestId:d.requestId}}>View decision ↗</Link>}</article>)}
  {!decisions.length&&<p className="empty">Nothing recorded yet.</p>}
- <h2 id="area3" className="recent">Fees</h2>
- <Exports owner={projectId}/><Fees id={projectId}/>
- {invoices.filter(i=>i.status!=="withdrawn").map(i=><article className="invoice" key={i.id}><small>{i.number} · {i.status==="draft"?"Proposed, nothing due":i.status}</small><h3>{i.title}</h3><p>{inr(i.amount)}</p><InvoiceView client i={i}/></article>)}
+ </>}{tab===3&&<><h2 id="area3" className="recent">Fees</h2>
+ <Fees id={projectId}/>
+ {invoices.filter(i=>i.status!=="withdrawn").map(i=><article className="invoice" key={i.id}><small>{i.number} · {i.status==="draft"?"Proposed, nothing due":i.status}</small><h3>{i.title}</h3><p>{inr(i.amount)}</p><InvoiceView client i={i}/></article>)}</>}{tab===4&&<Book owner={projectId}/>}
  </ClientFrame>
 }
 export function ApprovalPage({ requestId }: { requestId: string }) {
@@ -121,7 +124,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
 
   const drawing=drawings.find(d=>d.id===req.drawingId&&d.projectId===project.id);
   const version=drawing?.versions.find(v=>v.id===req.versionId);
-  const chosen = req.options?.find((o) => o.id === (req.selectedOptionId || optionId));
+  if(req.status==="pending"&&req.versionId&&version?.status!=="pending")return <BrokenLink what="This revision is no longer open for approval."/>;const chosen = req.options?.find((o) => o.id === (req.selectedOptionId || optionId));
   const hero = chosen?.image ?? req.image;
   const needsChoice = req.kind === "options" && req.status === "pending" && !optionId;
 
@@ -153,9 +156,9 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         {phase?.status === "current" ? ", current phase" : ""}
       </p>
       <h1 className="mt-2 font-display text-display font-medium tracking-tight">{req.title}</h1>
-      <p className="prompt">{req.prompt}</p>
+      {req.original&&<div className="note5">Original scope · {req.original}</div>}{!!req.affected?.length&&<p>Affected sheets · {req.affected.join(", ")}</p>}{req.deadline&&<p>Review by {req.deadline}</p>}<p className="prompt">{req.prompt}</p>
 
-      {req.options && req.options.length > 0 ? (
+      <Thread r={req}/>{req.options && req.options.length > 0 ? (
         <ul className="choices">
           {req.options.map((option) => {
             const selected = (req.selectedOptionId || optionId) === option.id;
@@ -175,7 +178,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
                     locked && "cursor-default",
                   )}
                 >
-                  <Photo src={option.image} alt={option.label} sizes="(min-width: 512px) 30rem, 100vw" className="aspect-[3/2] w-full rounded-sm" />
+                  {option.board?<Palette board={option.board}/>: <Photo src={option.image} alt={option.label} sizes="(min-width: 512px) 30rem, 100vw" className="aspect-[3/2] w-full rounded-sm" />}
                   <span className="mt-3 block px-1 text-base font-medium">{option.label}</span>
                   <span className="mt-1 block px-1 pb-2 text-sm text-body">{option.note}</span>
                   {req.status === "approved" && req.selectedOptionId === option.id ? (
@@ -195,7 +198,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
        {version.marks?.filter(m=>!m.resolved).map((m,i)=><p key={m.id}>{i+1} · {m.body}</p>)}
        <button className="sheetButton" onClick={()=>open(true)}><Sheet drawing={drawing} version={version}/></button>
        <button className="btn" onClick={()=>open(true)}>{req.status==="pending"?"Review & add pins":"View drawing"} · {version.marks?.length||0} notes</button>
-       {view&&<Viewer client d={{...drawing,versions:drawing.versions.filter(v=>v.id===version.id||v.uploadedAt<version.uploadedAt&&requests.some(r=>r.versionId===v.id))}} version={version} initial="Sheet" close={()=>open(false)}/>}
+       <Walk client d={drawing} v={version}/>{view&&<Viewer client d={{...drawing,versions:drawing.versions.filter(v=>v.id===version.id||v.uploadedAt<version.uploadedAt&&requests.some(r=>r.versionId===v.id))}} version={version} initial="Sheet" close={()=>open(false)}/>}
       </section>}
       {req.kind==="drawing"&&req.status==="pending"&&<p>No additional fee or schedule change proposed.</p>}
       {req.kind==="change"&&<div className="impact"><small>{req.outOfScope?"Outside the agreed scope":"Change fee"}</small><span className="amount">{inr(req.feeImpact??0)}</span><p>{req.timeImpact}</p>{req.status==="pending"&&<small>This fee is added only if you agree.</small>}</div>}

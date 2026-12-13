@@ -36,7 +36,7 @@ export function RequestComposer({
   onDone: (id: string) => void;
   onCancel?: () => void;
 }) {
-  const allPhases = useLedger((s) => s.phases);
+  const [original,describe]=useState(""),[affected,check]=useState<string[]>([]),sheets=useLedger(s=>s.drawings).filter(d=>d.projectId===projectId); const allPhases = useLedger((s) => s.phases);
   const phases = useMemo(
     () => allPhases.filter((p) => p.projectId === projectId),
     [allPhases, projectId],
@@ -108,7 +108,7 @@ export function RequestComposer({
           drawingId,
           versionId,
           image,
-          outOfScope: kind === "change",
+          original: original.trim(),affected,outOfScope: kind === "change",
           feeImpact: kind === "change" ? amount : undefined,
           timeImpact: kind === "change" && timeImpact.trim() ? timeImpact.trim() : undefined,
         });
@@ -155,7 +155,7 @@ export function RequestComposer({
           }}
         />
       </Field>
-      {kind === "change" ? (
+      {kind==="change"&&<div className="stack5"><label>Original scope<textarea className="control" value={original} onChange={e=>describe(e.target.value)}/></label><details><summary>Affected sheets · {affected.length}</summary>{sheets.map(d=><label key={d.id} className="feeCheck"><input type="checkbox" checked={affected.includes(d.sheet)} onChange={()=>check(affected.includes(d.sheet)?affected.filter(x=>x!==d.sheet):[...affected,d.sheet])}/>{d.sheet} · {d.title}</label>)}</details></div>}{kind === "change" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Fee, in rupees" id="change-fee" error={errors.fee} hint={versionId?"Leave blank for a time change only.":"A number, like 85000 or 1,85,000."}>
             <input

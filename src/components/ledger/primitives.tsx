@@ -15,15 +15,14 @@ export function StatusMark({ status, label }: { status: string; label?: string }
   );
 }
 
-/**
- * Project photos ship in two smaller widths beside the original (name-480.jpg, name-1200.jpg).
- * `sizes` says how wide the photo is drawn, so a 56px thumbnail loads the 480 copy and a full-width sheet the 1200 one.
- */
+export function photoSource(src: string) {
+  return (globalThis as any).photos?.[src] || src.replace(/^\/photos\/([a-z-]+)\.jpg$/, "/plates/$1.webp");
+}
+
 export function Photo({
   src,
   alt,
   className,
-  sizes = "12rem",
   eager = false,
 }: {
   src: string;
@@ -33,12 +32,9 @@ export function Photo({
   eager?: boolean;
 }) {
   if(src.startsWith("sheet-"))src=(globalThis as any).photos?.[src]||"";
-  const sized = !/\/(shah|fernandes)/.test(src) &&  /^\/photos\/[a-z-]+\.jpg$/.test(src);
   return (
     <img
-      src={sized ? src.replace(".jpg", "-1200.jpg") : src}
-      srcSet={sized ? `${src.replace(".jpg", "-480.jpg")} 480w, ${src.replace(".jpg", "-1200.jpg")} 1200w` : undefined}
-      sizes={sized ? sizes : undefined}
+      src={photoSource(src)}
       loading={eager ? "eager" : "lazy"}
       onLoad={e=>e.currentTarget.classList.add("loaded")}
       decoding="async"

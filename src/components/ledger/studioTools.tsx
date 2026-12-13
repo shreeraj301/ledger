@@ -1,3 +1,4 @@
+import {Clear} from "./controls"
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {Link} from "@tanstack/react-router";
 import {ArrowUpRight, Check, Search, File, CornerDownLeft, Plus, X} from "lucide-react";
@@ -33,7 +34,7 @@ export function Archive({open}:{open:(p:Panel)=>void}){
  const select=useLedger(s=>s.setActiveProject),active=useLedger(s=>s.activeProjectId);
  const visible=items.filter(item=>(item.label+" "+item.detail+" "+item.p.household).toLowerCase().includes(q.toLowerCase().trim()));
  return <>
- <div className="between archiveBar"><div className="find"><Search/><input autoFocus aria-label="Filter projects" placeholder="Project, client or city" value={q} onChange={e=>set(e.target.value)}/></div><button className="btn primary" onClick={()=>open("add")}><Plus/>New project</button></div>
+ <div className="between archiveBar"><div className="find"><Search/><input autoFocus aria-label="Filter projects" placeholder="Project, client or city" value={q} onChange={e=>set(e.target.value)}/>{q&&<Clear reset={()=>set("")}/>}</div><button className="btn primary" onClick={()=>open("add")}><Plus/>New project</button></div>
  <div className="folios">{visible.map(({p,stage,count,label})=>
  <Link key={p.id} to="/overview" onClick={()=>{select(p.id);open(null);window.scrollTo(0,0)}}>
  <Cover p={p}/><div className="between"><h3>{label}</h3>{p.id===active?<Check/>:<ArrowUpRight/>}</div>
@@ -68,7 +69,7 @@ export function Palette({open}:{open:(p:Panel)=>void}){
  if(!matches.length)return;
  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();point((cursor+matches.length+(e.key==="ArrowDown"?1:-1))%matches.length)}
  if(e.key==="Enter"){e.preventDefault();results.current?.querySelector<HTMLElement>(".pointed > :first-child")?.click()}
- }}/>{q&&<button className="icon" aria-label="Clear search" onClick={()=>{set("");point(0)}}><X/></button>}</div>
+ }}/>{q&&<Clear reset={()=>{set("");point(0)}}/>}</div>
  <div role="status" className="sr-only">{matches.length} results</div>
  <div ref={results} className="results">{matches.map((r,i)=><div key={i}>
  {matches[i-1]?.group!==r.group&&<h3 className="kicker">{r.group}</h3>}

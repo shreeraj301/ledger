@@ -1,3 +1,5 @@
+import {DateField,indiaToday} from "./date-field"
+import {message,Clear} from "./controls"
 import {library} from "./report"
 import {useState,useEffect} from "react"
 import {Link} from "@tanstack/react-router"
@@ -14,7 +16,7 @@ import {Exports} from "./records"
 import {Picker} from "./picker"
 function local<T,>(key:string,initial:T){
  const [v,set]=useState<T>(()=>{try{return JSON.parse(localStorage.getItem("l3-"+key)??"null")??initial}catch{return initial}})
- return [v,(n:T)=>{set(n);try{localStorage.setItem("l3-"+key,JSON.stringify(n))}catch{alert("Storage full. Save a backup before closing.")}}] as const
+ return [v,(n:T)=>{set(n);try{localStorage.setItem("l3-"+key,JSON.stringify(n))}catch{void message("Storage full. Save a backup before closing.")}}] as const
 }
 function go(id:string,path="/overview"){useLedger.getState().setActiveProject(id);location.assign(path)}
 export function Studio(){
@@ -28,9 +30,9 @@ export function Studio(){
  <div className="queue3"><div className="between"><h2>On the desk</h2><div className="segmented">{["Reviews","Activity"].map(x=><button key={x} aria-pressed={tab===x} onClick={()=>select(x)}>{x}</button>)}</div></div>
  {tab==="Reviews"?<> {todo.slice(0,limit).map(r=><button key={r.id} className="line3" onClick={()=>go(r.projectId,r.drawingId?"/drawings#"+r.drawingId:"/reviews#"+r.id)}><small>{projects.find(p=>p.id===r.projectId)?.shortName.split(",")[0]}</small><b>{r.title}</b><StatusMark status={r.status} label={r.status==="pending"?"Awaiting review":"Needs revision"}/><ArrowRight/></button>)}
  {!todo.length&&<p>All reviews complete.</p>}{todo.length>4&&<button className="more" onClick={()=>more(limit===4?todo.length:4)}>{limit===4?"View all "+todo.length+" reviews":"Show fewer"}</button>}</>:decisions.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5).map(d=><button key={d.id} className="rowlink" onClick={()=>go(d.projectId,"/decisions#"+d.id)}>{d.title}<small>{d.actor} · {formatDay(d.createdAt)}</small></button>)}</div>
- <div className="between titles3"><h2>Projects <sup>{rows.length}</sup></h2><div className="actions"><label className="find"><Search/><input aria-label="Search projects" placeholder="Project, client or city" value={q} onChange={e=>search(e.target.value)}/></label><Picker label="Project status" value={filter} choose={show} choices={["Active","Archived"].map(id=>({id,label:id}))}/><div className="segmented">{["Gallery","List"].map(x=><button aria-pressed={mode===x} key={x} onClick={()=>view(x)}>{x}</button>)}</div></div></div>
+ <div className="between titles3"><h2>Projects <sup>{rows.length}</sup></h2><div className="actions"><div className="find"><Search/><input aria-label="Search projects" placeholder="Project, client or city" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div><Picker label="Project status" value={filter} choose={show} choices={["Active","Archived"].map(id=>({id,label:id}))}/><div className="segmented">{["Gallery","List"].map(x=><button aria-pressed={mode===x} key={x} onClick={()=>view(x)}>{x}</button>)}</div></div></div>
  <div className={"library3 "+mode}>{rows.map(p=><article key={p.id}><button className="tile3" onClick={()=>go(p.id)}>{p.cover?<Photo src={p.cover} alt="" eager/>:<div className="blank3">{p.name[0]}</div>}<div><small className="kicker">{p.location}</small><h3>{p.shortName.split(",")[0]}</h3><small>{ph.find(x=>x.projectId===p.id&&x.status==="current")?.name||"Completed"} · {todo.filter(x=>x.projectId===p.id).length} open</small></div></button>
- <div className="actions">{filter==="Active"&&<button aria-label="Pin project" title="Pin project" className="icon" aria-pressed={prefs[p.id]==="pin"} onClick={()=>set({...prefs,[p.id]:prefs[p.id]==="pin"?"":"pin"})}><Pin/></button>}<button className="icon" title={filter==="Active"?"Archive":"Restore"} aria-label={filter==="Active"?"Archive":"Restore"} onClick={()=>set({...prefs,[p.id]:filter==="Active"?"hidden":""})}>{filter==="Active"?<Archive/>:<ArrowUpRight/>}</button></div></article>)}</div>
+ <div className="actions">{filter==="Active"&&<button aria-label="Pin project" className="icon" aria-pressed={prefs[p.id]==="pin"} onClick={()=>set({...prefs,[p.id]:prefs[p.id]==="pin"?"":"pin"})}><Pin/></button>}<button className="icon" aria-label={filter==="Active"?"Archive":"Restore"} onClick={()=>set({...prefs,[p.id]:filter==="Active"?"hidden":""})}>{filter==="Active"?<Archive/>:<ArrowUpRight/>}</button></div></article>)}</div>
  {!rows.length&&<p className="empty">No matching projects.</p>}<Backup/></StudioShell>
 }
 function Backup(){
@@ -49,11 +51,11 @@ function Backup(){
  await library("fflate","zip.js");const files=(window as any).fflate.unzipSync(new Uint8Array(await f.arrayBuffer())),raw=new TextDecoder().decode(files["ledger.json"]),s=JSON.parse(raw).state
  if(!s.projects?.length||!s.projects.some((p:any)=>p.id===s.activeProjectId)||!["projects","phases","drawings","requests","decisions","invoices"].every(k=>Array.isArray(s[k])))throw Error()
  for(const d of s.drawings)for(const v of d.versions)if(v.file&&(!files[v.image]||!files[v.file.key]))throw Error()
- if(!confirm("Replace local projects with this backup? Save your current work first."))return
+ if(!await message("Replacing this studio will overwrite local projects. Save a backup first.","Replace projects"))return
  for(const k of Object.keys(files))if(/^(sheet-)?[a-f0-9]{64}(-\d+)?$/.test(k))await asset(k,new Blob([files[k]],{type:k.startsWith("sheet-")?"image/jpeg":"application/octet-stream"}))
  localStorage.setItem(useLedger.persist.getOptions().name,JSON.stringify({state:Object.fromEntries(["activeProjectId","projects","phases","drawings","requests","decisions","invoices"].map(k=>[k,s[k]]))}));location.reload()
  }catch{set("Cannot restore. Choose a complete Ledger studio ZIP.")}}
- return <div className="handover between"><small>This browser only · {size} {msg}</small><div className="actions"><button className="btn" onClick={save}>Back up studio</button><button className="more" onClick={()=>document.getElementById("restore")?.click()}>Restore backup</button><input id="restore" hidden type="file" accept=".zip" onChange={e=>{const f=e.target.files?.[0];if(f)read(f)}}/></div></div>
+ return <div className="handover between"><small role="status">This browser only · {size} {msg}</small><div className="actions"><button className="btn" aria-busy={msg==="Preparing files."} disabled={msg==="Preparing files."} onClick={save}>Back up studio</button><button className="more" onClick={()=>document.getElementById("restore")?.click()}>Restore backup</button><input id="restore" hidden type="file" accept=".zip" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)read(f)}}/></div></div>
 }
 export function Reviews(){
  const {id,requests,drawings}=useProjectData(),[picked,set]=useState<string[]>([]),[preview,open]=useState(false),[note,write]=local("brief"+id,""),[filter,choose]=useState("All")
@@ -74,10 +76,10 @@ export function Reviews(){
  {requests.filter(r=>filter==="All"||filter===r.status).map(r=><section className="invoice" key={r.id} id={r.id}><div className="between"><small>{formatDay(r.createdAt)}</small><StatusMark status={r.status} label={r.comment&&r.status==="pending"?"In discussion":undefined}/></div><h3>{r.title}</h3><p>{r.prompt}</p>{r.comment&&<p>Question · {r.comment}</p>}{r.changeNote&&<p>{r.changeNote}</p>}<div className="actions"><Link className="more" to="/approve/$requestId" params={{requestId:r.id}}>Open review ↗</Link>{r.drawingId&&<Link to="/drawings" className="more" hash={r.drawingId}>Drawing ↗</Link>}</div></section>)}</StudioShell>
 }
 export function Rewind(){
- const {requests,drawings,decisions}=useProjectData(),[date,set]=useState(new Date().toISOString().slice(0,10))
+ const {requests,drawings,decisions}=useProjectData(),[date,set]=useState(indiaToday)
  const past=(x?:string)=>!!x&&new Date(x)<=new Date(date+"T23:59:59+05:30")
  const approved=requests.filter(r=>r.status==="approved"&&past(r.decidedAt))
- return <StudioShell title="Project rewind"><label>End of day · India<input type="date" className="control" value={date} onChange={e=>set(e.target.value)}/></label><div className="feeSplit"><span>{approved.length} approvals</span><span>{requests.filter(r=>past(r.createdAt)&&!past(r.decidedAt)).length} awaiting review</span><span>{inr(approved.reduce((a,r)=>a+(r.feeImpact||0),0))} agreed extras</span></div>
+ return <StudioShell title="Project rewind"><DateField label="End of day · India" value={date} select={set} max={indiaToday()}/><div className="feeSplit"><span>{approved.length} approvals</span><span>{requests.filter(r=>past(r.createdAt)&&!past(r.decidedAt)).length} awaiting review</span><span>{inr(approved.reduce((a,r)=>a+(r.feeImpact||0),0))} agreed extras</span></div>
  <h2>Approved drawings</h2>{drawings.map(d=>{const r=approved.filter(r=>r.drawingId===d.id).sort((a,b)=>Date.parse(b.decidedAt!)-Date.parse(a.decidedAt!))[0];return r&&<Link key={d.id} to="/approve/$requestId" params={{requestId:r.id}} className="rowlink">{d.sheet} · {r.title}<ArrowUpRight/></Link>})}
  <h2 className="recent">Recorded events</h2><small>Based on dated entries only. Earlier activity may be incomplete.</small>{[...requests.filter(r=>past(r.createdAt)).map(r=>({at:r.createdAt,title:"Issued · "+r.title})),...decisions.filter(d=>past(d.createdAt)&&d.status!=="pending").map(d=>({at:d.createdAt,title:d.actor+" · "+d.body}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map((x,i)=><p className="invoice" key={i}><small>{formatWhen(x.at)}</small><br/>{x.title}</p>)}</StudioShell>
 }

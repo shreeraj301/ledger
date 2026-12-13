@@ -94,7 +94,7 @@ export function Picker({label,id,value,choices,choose,placeholder,buttonRef,inva
     </button>
     {open&&<div ref={box} className="pop" popover="manual" onKeyDown={keys}>
       <div className="popTitle">{label}<button className="icon" type="button" aria-label="Close menu" onClick={()=>dismiss()}><X/></button></div>
-      {search&&<div className="find"><Search/><input value={query} role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={activeId} placeholder="Find a project" aria-label="Find a project" onChange={e=>{setQuery(e.target.value);setCursor(0)}}/></div>}
+      {search&&<div className="find"><Search/><input value={query} role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={activeId} placeholder="Find a project" aria-label="Find a project" onChange={e=>{setQuery(e.target.value);setCursor(0)}}/>{query&&<button type="button" className="icon clearField" aria-label="Clear search" onClick={()=>{setQuery("");setCursor(0);box.current?.querySelector("input")?.focus()}}><X/></button>}</div>}
       <div className="options" role="listbox" aria-label={label} id={listId} tabIndex={search?-1:0} aria-activedescendant={activeId}>
         {matches.map((c,i)=><div key={c.id} role="option" id={listId+"-"+i} aria-selected={value===c.id}
           className={cursor===i?"pointed":""} onMouseMove={()=>setCursor(i)} onClick={()=>accept(c.id)}>

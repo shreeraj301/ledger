@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./components/ledger/controls.css";
 @import "./components/ledger/records.css";
 
 @import "./components/ledger/studio.css";
@@ -514,10 +515,5 @@ dialog .navInk{display:none}
 .hero .photo{background:#373b32}.request .photo,.folioPhoto .photo,.clientHero{background:linear-gradient(115deg,var(--wash),var(--side),var(--wash))}
 .hero .photo.loaded,.request .photo.loaded,.clientHero.loaded{animation:develop .22s var(--ease)}
 @keyframes develop{from{opacity:.5}to{opacity:1}}
-@media(hover:hover){
- .icon[data-tip]:not(.adjust){position:relative}
- .icon[data-tip]:after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:var(--ink);color:var(--paper);padding:6px 10px;font-size:12px;white-space:nowrap;border-radius:6px;opacity:0;transform:translateY(-2px);pointer-events:none;transition:opacity .14s,transform .14s;z-index:8}
- .icon[data-tip]:hover:after,.icon[data-tip]:focus-visible:after{opacity:1;transform:none;transition-delay:.35s}
-}
 @media(max-width:380px){.crumb span{max-width:72px}.bar .actions .btn{min-width:0}.bar .actions .btn svg{display:none}.drawing .btn{white-space:normal;max-width:100%}.registerGrid .drawing{grid-template-columns:84px minmax(0,1fr)}}
 @media(forced-colors:active){.pop [role=option].pointed,.segmented button[aria-pressed=true],.rail nav a[aria-current]{outline:1px solid Highlight}}

@@ -45,13 +45,13 @@ export async function raster(f:File,page:number){
   const doc=await pdf(data);
   try{
    count=doc.numPages;
-   const p=await doc.getPage(page),box=p.getViewport({scale:1}),viewport=p.getViewport({scale:2600/Math.max(box.width,box.height)});
+   const p=await doc.getPage(page),box=p.getViewport({scale:1}),viewport=p.getViewport({scale:4096/Math.max(box.width,box.height)});
    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
    await p.render({canvas,canvasContext:ctx,viewport}).promise
   }finally{await doc.destroy()}
  }else{
   if(!/^image\/(png|jpeg|webp)$/.test(f.type))throw Error("Use a PDF, JPG, PNG or WebP.");
-  const img=await createImageBitmap(f),scale=Math.min(1,2600/Math.max(img.width,img.height));
+  const img=await createImageBitmap(f),scale=Math.min(1,4096/Math.max(img.width,img.height));
   canvas.width=Math.max(1,img.width*scale);canvas.height=Math.max(1,img.height*scale);
   ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close()
  }
@@ -123,5 +123,5 @@ export function Upload({d,close,done}:{d?:Drawing;close:()=>void;done:()=>void})
  <label>Revision<input className="control" value={rev} onChange={e=>label(e.target.value)}/></label>
  <label>{d?"What changed?":"Review note"}<textarea className="control" rows={3} value={note} onChange={e=>write(e.target.value)}/></label>
  {error&&<div role="alert">{error} {file&&!preview&&<button className="more" onClick={()=>open(file)}>Retry</button>}</div>}
- <button className="btn primary" disabled={!preview||!!busy||!title.trim()||!rev.trim()||!sheet.trim()||!phase||!!d&&!note.trim()} onClick={save}>Save draft</button></div></div></Modal>
+ <button className="btn primary" aria-busy={!!busy} disabled={!preview||!!busy||!title.trim()||!rev.trim()||!sheet.trim()||!phase||!!d&&!note.trim()} onClick={save}>Save draft</button></div></div></Modal>
 }

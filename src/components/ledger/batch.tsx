@@ -35,11 +35,11 @@ export function Batch({close}:{close:()=>void}){
  }catch(e){warn(String(e));wait("")}
  }
  return <Modal title="Import drawing set" close={close} wide><div className="recStack">
- <input type="file" multiple disabled={!!busy} accept="application/pdf,image/png,image/webp,image/jpeg" onChange={e=>{read(Array.from(e.target.files||[]));e.target.value=""}}/>
+ <label className="dropFile batchFiles"><input type="file" multiple disabled={!!busy} accept="application/pdf,image/png,image/webp,image/jpeg" onChange={e=>{read(Array.from(e.target.files||[]));e.target.value=""}}/><b>{busy||"Drop drawings here or choose files"}</b><small>PDF · JPG · PNG · WebP</small>{busy&&<progress/>}</label>
  <small>Keep the pages you need. Original files, including omitted pages, stay in your studio archive.</small>
  <Picker label="Phase" choices={phaseItems(phases)} choose={choose} value={phase}/>
  {rows.map((r,i)=><div className="actions" key={r.p.src}><img width="100" src={r.p.src} alt={"Page "+r.p.file.page}/>{(["sheet","title"] as const).map(k=><label key={k}>{k==="sheet"?"Sheet":"Title"}<input className="control" value={r[k]} onChange={e=>set(rows.map(x=>x===r?{...x,[k]:e.target.value}:x))}/></label>)}<button disabled={!!busy} className="more" onClick={()=>set(rows.filter(x=>x!==r))}>Remove</button></div>)}
- <small role="status">{busy||err}</small><button className="btn primary" disabled={!!busy||!rows.length} onClick={save}>Save {rows.length} drafts</button></div></Modal>
+ <small role="status">{busy||err}</small><button className="btn primary" aria-busy={!!busy} disabled={!!busy||!rows.length} onClick={save}>Save {rows.length} drafts</button></div></Modal>
 }
 export function Register({rows,details}:{rows:Drawing[];details:(id:string)=>void}){
  const [ids,set]=useState<string[]>([]),[active,pick]=useState(""),[error,warn]=useState("")

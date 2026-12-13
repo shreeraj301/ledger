@@ -1,3 +1,4 @@
+import {Clear} from "./controls"
 import {Receipt} from "./records";
 import {Calendar, dayKey} from "./calendar";
 import { Picker, phaseItems } from "./picker";
@@ -223,14 +224,13 @@ export function DecisionsPage() {
       </div>
 
       <div className="filters">
-        <input
+        <div className="find"><input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search the record"
           aria-label="Search the record"
-          className="control"
-        />
+        />{query&&<Clear reset={()=>setQuery("")}/>}</div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Picker label="Filter by phase" value={phaseId} choices={[{id:"all",label:"All phases"},...phaseItems(phases)]} choose={setPhaseId}/>
 

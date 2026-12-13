@@ -1,3 +1,4 @@
+import {DateField,indiaToday} from "./date-field"
 import {useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {Download} from "lucide-react";
@@ -59,7 +60,7 @@ export function markPaid(id:string,date:string,reference:string){
  if(!date||!reference.trim()||date>today())return;
  useLedger.setState({invoices:s.invoices.map(i=>i.id===id&&i.status==="due"&&date>=i.issuedAt.slice(0,10)?{...i,why:"Full payment recorded outside Ledger.",status:"paid",payment:{date,reference:reference.trim()}}:i)})
 }
-function today(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
+const today=indiaToday
 export function InvoiceView({i,client=false}:{i:Invoice;client?:boolean}){
  const [open,set]=useState(false),[date,when]=useState(today),[reference,write]=useState("");
  const {project,requests}=useProjectData(i.projectId);
@@ -73,10 +74,10 @@ export function InvoiceView({i,client=false}:{i:Invoice;client?:boolean}){
  <Exports invoice={i}/>
  {!client&&i.status==="due"&&<details><summary>Record external payment</summary>
  <form className="recStack" onSubmit={e=>{e.preventDefault();markPaid(i.id,date,reference)}}>
- <label>Received on<input required className="control" type="date" min={i.issuedAt.slice(0,10)} max={today()} value={date} onChange={e=>when(e.target.value)}/></label>
+ <DateField label="Received on" value={date} min={i.issuedAt.slice(0,10)} max={today()} select={when}/>
  <label>Payment reference<input required className="control" value={reference} onChange={e=>write(e.target.value)}/></label>
  <small>Records full payment received outside Ledger. No money will move.</small>
- <button className="btn primary" disabled={!reference.trim()}>Mark {inr(i.amount)} paid</button></form></details>}
+ <button className="btn primary" disabled={!reference.trim()||date<i.issuedAt.slice(0,10)||date>today()}>Mark {inr(i.amount)} paid</button></form></details>}
  </div></Modal>}</>
 }
 export function Fees({id}:{id:string}){

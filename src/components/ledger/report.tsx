@@ -1,3 +1,4 @@
+import {photoSource} from "./primitives";
 import type {useProjectData} from "@/lib/ledger/use-project";
 import type {Invoice,ApprovalRequest,Mark} from "@/lib/ledger/types";
 import {formatWhen,formatDay,inr} from "@/lib/ledger/format";
@@ -74,7 +75,7 @@ export async function makeFile(data:Data,req?:ApprovalRequest,invoice?:Invoice,z
  async function heading(t:string){if(y>1380)await page();else if(y>196){y+=22;rule(y);y+=22}await line(t,42,ink,true)}
  async function image(src:string,h:number,marks:Mark[]=[]){
   if(!src)return;
-  const img=new Image();img.src=photos()[src]||src;await img.decode();
+  const img=new Image();img.src=photos()[src]||photoSource(src);await img.decode();
   const s=Math.min(1064/img.width,h/img.height),w=s*img.width,height=s*img.height;
   if(y+height+24>1600)await page();
   const left=(1240-w)/2;y+=12;c.drawImage(img,left,y,w,height);

@@ -1,3 +1,4 @@
+import {ControlBook,RequiredText} from "./controls"
 import {Picker} from "./picker";
 import {Archive, Palette, Toast, useStudioProjects, type Panel} from "./studioTools";
 import {Search, Library} from "lucide-react";
@@ -24,6 +25,7 @@ export function Modal({title,children,close,wide=false}:{title:string;children:R
  </dialog>
 }
 export function StudioShell({title,children,action}:{title:string;children:ReactNode;action?:ReactNode}){
+ const [book,showBook]=useState(false)
  const path=useRouterState({select:s=>s.location.pathname});
  const projects=useLedger(s=>s.projects),active=useLedger(s=>s.activeProjectId);
  const setProject=useLedger(s=>s.setActiveProject),reset=useLedger(s=>s.reset),create=useLedger(s=>s.createProject);
@@ -35,7 +37,7 @@ export function StudioShell({title,children,action}:{title:string;children:React
    const keys=(e:KeyboardEvent)=>{
      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"&&!e.repeat){
        if(document.querySelector("dialog[open]")&&panel!=="find")return;
-       e.preventDefault();open(panel==="find"?null:"find");
+       e.preventDefault();if(e.altKey){showBook(true);return}open(panel==="find"?null:"find");
      }
    };
    window.addEventListener("keydown",keys);
@@ -57,7 +59,7 @@ export function StudioShell({title,children,action}:{title:string;children:React
  if(!project)return null;
  const close=()=>open(null);
  const menu=<>
-  <div className="railLabel between">Project<button aria-label="New project" title="New project" className="icon" onClick={()=>open("add")}><Plus/></button></div>
+  <div className="railLabel between">Project<button aria-label="New project" className="icon" onClick={()=>open("add")}><Plus/></button></div>
   <Picker label="Switch project" value={project.id} choices={choices} search
    choose={id=>{setProject(id);window.scrollTo(0,0);close();window.dispatchEvent(new CustomEvent("ledger-notice",{detail:choices.find(p=>p.id===id)?.label}))}}
    footer={<><button type="button" onClick={()=>open("archive")}><Library/>All projects</button><button type="button" onClick={()=>open("add")}><Plus/>New project</button></>}/>
@@ -72,14 +74,14 @@ export function StudioShell({title,children,action}:{title:string;children:React
  <div className="crumb"><button className="icon mobileMenu" aria-label="Navigation" onClick={()=>open("menu")}><Menu/></button><Link to="/">{project.firm}</Link><ChevronRight/><span>{title}</span></div>
  <div className="actions"><button className="quick" aria-label="Search Ledger" aria-keyshortcuts="Control+k Meta+k" onClick={()=>open("find")}><Search/><span>Search</span><kbd>Ctrl K</kbd></button><ThemeToggle/><Link className="btn" to="/client/$projectId" params={{projectId:project.id}}>Homeowner <ArrowUpRight/></Link></div></div></header>
  <main key={project.id} className="bound page" id="content" tabIndex={-1}>
- {path!=="/overview"&&path!=="/"&&<div className="between heading"><h1>{title}</h1>{action}</div>}
+ {path!=="/overview"&&path!=="/"&&path!=="/studio"&&<div className="between heading"><h1>{title}</h1>{action}</div>}
  {children}</main></div>
- <Toast/>
+ <Toast/>{book&&<Modal title="Ledger controls" close={()=>showBook(false)}><ControlBook/></Modal>}
  {panel==="archive"&&<Modal key="archive" wide title="All projects" close={close}><Archive open={open}/></Modal>}
  {panel==="find"&&<Modal key="find" title="Search Ledger" close={close}><Palette open={open}/></Modal>}
  {panel==="menu"&&<Modal title="Ledger" close={close}>{menu}</Modal>}
 
- {panel==="add"&&<Modal title="New project" close={close}><form className="stack" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const get=(key:string)=>String(data.get(key)).trim();create({name:get("project"),clientName:get("client"),location:get("location"),firm:project.firm});close();location.assign("/overview")}}>
- {["Project","Client","Location"].map(label=><label key={label}>{label}<input name={label.toLowerCase()} required pattern={".*\\S.*"} className="control"/></label>)}<button className="btn primary">Create project</button></form></Modal>}
+ {panel==="add"&&<Modal title="New project" close={close}><form noValidate className="stack" onSubmit={e=>{e.preventDefault();if(!e.currentTarget.checkValidity())return;const data=new FormData(e.currentTarget);const get=(key:string)=>String(data.get(key)).trim();create({name:get("project"),clientName:get("client"),location:get("location"),firm:project.firm});close();location.assign("/overview")}}>
+ {["Project","Client","Location"].map(label=><RequiredText key={label} label={label} name={label.toLowerCase()}/>)}<button className="btn primary">Create project</button></form></Modal>}
  </div>
 }

@@ -1,3 +1,4 @@
+import {Clear} from "./controls"
 import {Batch,Register} from "./batch";
 import {Upload,disciplines} from "./assets";
 import {Board} from "./markup";
@@ -89,7 +90,7 @@ function Desk({d,version,initial,close,client=false,navigate}:{navigate:(id:stri
   </div>
   <div ref={attach}/>
   {compare?<label className="sliderLine"><span>{before.label}</span>
-   <input aria-label={mode==="Overlay"?"Earlier revision opacity":"Revision divider"} type="range" min="0" max="100" value={divider} onChange={e=>move(+e.target.value)} hidden={mode==="Side by side"}/>
+   <input aria-label={mode==="Overlay"?"Earlier revision opacity":"Revision divider"} type="range" style={{"--level":divider+"%"} as React.CSSProperties} min="0" max="100" value={divider} onChange={e=>move(+e.target.value)} hidden={mode==="Side by side"}/>
    {mode==="Side by side"&&<small>Linked zoom and pan</small>}<span>{after.label}</span></label>:
    versions.length>1&&<div className="actions revisions">{versions.map(item=><button key={item.id} aria-pressed={item.id===rev} onClick={()=>{pick(item.id);show("Sheet")}}>{item.label}</button>)}</div>}
   <div className="notes">{compare?[note(before),note(after)]:note(v)}</div>
@@ -145,7 +146,7 @@ export function DrawingsPage(){
   (d.sheet+" "+d.title).toLowerCase().includes(q.trim().toLowerCase())).sort((a,b)=>order==="Recent"?Date.parse(b.versions[0].uploadedAt)-Date.parse(a.versions[0].uploadedAt):order==="Title"?a.title.localeCompare(b.title):a.sheet.localeCompare(b.sheet));
  return <StudioShell title="Drawings" action={<div className="actions"><button className="btn primary" onClick={()=>add(true)}><Plus/>Add drawing</button><button className="btn" onClick={()=>importSet(true)}>Import set</button><div className="segmented">{["List","Grid","Table"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div></div>}>
  {upload&&<Upload close={()=>add(false)} done={()=>{add(false);match("All");search("");choose("all");filter("all")}}/>}
- <div className="drawingBar"><label className="find"><Search/><input type="search" aria-label="Find a drawing" placeholder="Sheet number or title" value={q} onChange={e=>search(e.target.value)}/></label>
+ <div className="drawingBar"><div className="find"><Search/><input type="search" aria-label="Find a drawing" placeholder="Sheet number or title" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div>
  <Picker label="Discipline" choices={[{id:"all",label:"All disciplines"},...disciplines]} choose={filter} value={discipline}/>
  <Picker label="Project phase" choices={[{id:"all",label:"All phases"},...phaseItems(phases)]} choose={choose} value={phase}/></div>
  <div className="between countLine"><small role="status">{visible.length} of {drawings.length} sheets</small><div className="actions"><Picker label="Drawing status" value={status} choose={match} choices={["All","draft","pending","latest_approved"].map(id=>({id,label:id==="All"?"All statuses":id.replace("_"," ")}))}/><Picker label="Sort" value={order} choose={sort} choices={["Recent","Title","Sheet"].map(id=>({id,label:id}))}/></div></div>

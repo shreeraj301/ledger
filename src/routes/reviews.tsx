@@ -1,6 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Reviews } from "@/components/ledger/practice";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Folded into Decisions. Old links still land somewhere useful.
 export const Route = createFileRoute("/reviews")({
-  component: Reviews,
+  beforeLoad: ({ location }) => {
+    throw redirect({ to: "/decisions", hash: location.hash });
+  },
 });

@@ -11,7 +11,7 @@ import { StudioShell, Modal } from "./shell";
 import { Select4 } from "./parts";
 import { summary } from "./report";
 import { savePages, type Page } from "./pages";
-import { Palette } from "./spaces";
+import { Palette } from "./palette";
 export function verified(v: DrawingVersion, requests: ApprovalRequest[]) {
   return (
     v.status === "latest_approved" &&
@@ -181,7 +181,7 @@ export function Book({ owner }: { owner?: string }) {
             </Link>
           ))}
           {pending.map((r) => (
-            <Link key={r.id} className="rowlink" to="/reviews" hash={r.id}>
+            <Link key={r.id} className="rowlink" to="/decisions" hash={r.id}>
               {r.title} ↗
             </Link>
           ))}

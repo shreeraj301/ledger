@@ -1,12 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ChangesPage } from "@/components/ledger/changes";
-import { useLedger } from "@/lib/ledger/store";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Folded into Decisions. Old links still land somewhere useful.
 export const Route = createFileRoute("/changes")({
-  component: ChangesRoute,
+  beforeLoad: ({ location }) => {
+    throw redirect({ to: "/decisions", hash: location.hash });
+  },
 });
-
-function ChangesRoute() {
-  const id = useLedger((s) => s.activeProjectId);
-  return <ChangesPage key={id} />;
-}

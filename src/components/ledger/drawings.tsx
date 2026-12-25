@@ -1,6 +1,6 @@
 import {Workspace} from "./desk"
 import {Clear} from "./controls"
-import {Batch,Register} from "./batch";
+import {Register} from "./batch";
 import {Upload,disciplines} from "./assets";
 import {Board} from "./markup";
 import {Activity} from "./records";
@@ -135,7 +135,6 @@ export function DrawingsPage(){
  const {drawings,phases}=useProjectData();
  const hash=useRouterState({select:s=>s.location.hash.replace(/^#/,"")});
  const [register,list]=useState(false)
- const [batch,importSet]=useState(false);
  const [order,sort]=useState("Recent"),[status,match]=useState("All");
  const [upload,add]=useState(false);
  const [layout,setLayout]=useState("List"),[q,search]=useState(""),[discipline,filter]=useState("all"),[phase,choose]=useState("all");
@@ -146,7 +145,7 @@ export function DrawingsPage(){
  },[hash]);
  const visible=drawings.filter(d=>(status==="All"||d.versions[0]?.status===status)&&(phase==="all"||d.phaseId===phase)&&(discipline==="all"||(d.discipline||d.sheet.split("-")[0])===discipline)&&
   (d.sheet+" "+d.title).toLowerCase().includes(q.trim().toLowerCase())).sort((a,b)=>order==="Recent"?Date.parse(b.versions[0].uploadedAt)-Date.parse(a.versions[0].uploadedAt):order==="Title"?a.title.localeCompare(b.title):a.sheet.localeCompare(b.sheet));
- return <StudioShell title="Drawings"><div className="deskHead"><h1>Drawing desk</h1><div className="actions"><button className="btn" onClick={()=>list(!register)}>{register?"Workspace":"Register"}</button><button className="btn primary" onClick={()=>add(true)}><Plus/>Add drawing</button><button className="btn" onClick={()=>importSet(true)}>Import set</button>{register&&<div className="segmented">{["List","Grid","Table"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div>}</div></div>
+ return <StudioShell title="Drawings"><div className="deskHead"><h1>Drawing desk</h1><div className="actions"><button className="btn" onClick={()=>list(!register)}>{register?"Workspace":"Register"}</button><button className="btn primary" onClick={()=>add(true)}><Plus/>Add drawing</button>{register&&<div className="segmented">{["List","Grid","Table"].map(mode=><button key={mode} onClick={()=>setLayout(mode)} aria-pressed={layout===mode}>{mode==="List"?<List/>:<LayoutGrid/>}{mode}</button>)}</div>}</div></div>
  {upload&&<Upload close={()=>add(false)} done={()=>{add(false);match("All");search("");choose("all");filter("all")}}/>}
  {!register&&drawings.length>0&&<Workspace key={hash} drawings={drawings} hash={hash}/>}<div hidden={!register&&!!drawings.length}><div className="drawingBar"><div className="find"><Search/><input type="search" aria-label="Find a drawing" placeholder="Sheet number or title" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div>
  <Picker label="Discipline" choices={[{id:"all",label:"All disciplines"},...disciplines]} choose={filter} value={discipline}/>
@@ -155,6 +154,6 @@ export function DrawingsPage(){
 
  {layout==="Table"?<Register rows={visible} details={id=>{setLayout("List");requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"center"}))}}/>:<div className={layout==="Grid"?"registerGrid":"registerList"}>
  {visible.map(d=><RegisterRow key={d.id} d={d}/>)}</div>}
- {!drawings.length?<p className="empty">No sheets issued yet.</p>:!visible.length&&<button className="btn" onClick={()=>{match("All");search("");choose("all");filter("all")}}>Clear filters</button>}</div>{batch&&<Batch close={()=>{importSet(false);list(true)}}/>}</StudioShell>
+ {!drawings.length?<p className="empty">No sheets issued yet.</p>:!visible.length&&<button className="btn" onClick={()=>{match("All");search("");choose("all");filter("all")}}>Clear filters</button>}</div></StudioShell>
 }
 

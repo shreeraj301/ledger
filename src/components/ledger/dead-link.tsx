@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { secondaryClass, usePageTitle } from "./primitives";
+import { usePageTitle } from "./primitives";
+import { Logo } from "./shell";
 
 export function DeadLink() {
   return (
@@ -12,17 +13,22 @@ export function DeadLink() {
   );
 }
 
-/** Any address the app does not know: a heading, a plain reason and a way back. */
+/** Any address the app does not know: a plain reason, a picture of home and the way back. */
 export function NotFound() {
   usePageTitle("Page not found");
   return (
-    <main id="content" className="mx-auto min-h-screen max-w-lg bg-canvas px-5 pt-8 text-ink">
-      <p className="font-display text-lg leading-none tracking-tight">Ledger</p>
-      <h1 className="mt-10 font-display text-title font-medium">There is nothing at this address</h1>
-      <p className="mt-3 text-base text-body">The page may have moved, or the link was typed with a mistake.</p>
-      <Link to="/" className={`${secondaryClass} mt-6`}>
-        Go to the studio
+    <main id="content" className="lost">
+      <Link to="/" aria-label="Ledger, the house">
+        <Logo />
       </Link>
+      <div>
+        <h1>There is no sheet at this address</h1>
+        <p>The page may have moved, or the link has a typing mistake.</p>
+        <Link to="/" className="btn primary">
+          Back to the house
+        </Link>
+      </div>
+      <img src="/plates/mehta-house.webp" alt="" />
     </main>
   );
 }

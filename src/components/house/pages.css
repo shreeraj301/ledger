@@ -20,15 +20,26 @@ body .rail5 button[aria-pressed=true]{box-shadow:none;font-weight:560}
 body .rail5 button{border-radius:var(--r-m)}
 body .panel5{border-radius:var(--r-l)}
 
-/* Decisions: what happened, then the way into the record */
-#decision-list{border-color:var(--line)}
-#decision-list>li{border-color:var(--line)!important}
-body .record{padding:24px 0;gap:24px;align-items:flex-start}
-body .record img.photo{width:120px;height:88px;border-radius:var(--r-m)}
-body .record h2{font-size:18px;font-weight:560;margin:6px 0 4px}
-body .record p.text-body{max-width:68ch;font-size:15px}
-body .record p.text-muted{margin-top:8px}
-body .record .more{min-height:32px;margin-top:4px;color:var(--accent);font-weight:550}
+/* Decisions: what waits first, then the record */
+#decision-list section+section{margin-top:48px}
+#decision-list h2{padding-bottom:16px;border-bottom:1px solid var(--line)}
+body .record{display:flex;padding:24px 0;gap:24px;align-items:flex-start;border:0;border-bottom:1px solid var(--line)}
+body .record>:is(img.photo,.noPhoto){flex:none;width:120px;height:88px;border-radius:var(--r-m)}
+body .noPhoto{display:grid;place-items:center;background:var(--wash);color:var(--sub)}
+body .noPhoto svg{width:22px;height:22px}
+.recordMeta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--sub)}
+body .record h3{font-size:18px;font-weight:560;margin:4px 0;line-height:1.35}
+body .record p{max-width:68ch;margin:0;text-wrap:pretty}
+body .record .recordBy{margin-top:4px;font-size:13px;color:var(--sub)}
+body .record .recordCost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px}
+.recordCost b{font-weight:560}
+.recordCost a{color:var(--accent);font-weight:550;min-height:28px;display:inline-flex;align-items:center}
+.recordCost a:hover{text-decoration:underline;text-underline-offset:4px}
+body .record .actions{gap:8px 12px;margin-top:12px}
+body .record:not(:has(.recordCost)) .actions{margin-top:4px}
+body .record .more{min-height:32px;color:var(--accent);font-weight:550}
+body .record .btn{min-height:44px}
+body .heading .actions{gap:8px}
 
 /* Fees */
 body .totals{background:var(--raised);border-radius:var(--r-l);padding:24px 32px;box-shadow:0 0 0 1px var(--line);margin-bottom:24px}
@@ -55,7 +66,10 @@ body .folioPhoto,body .folioPhoto img{border-radius:var(--r-l)}
  body h1{font-size:28px}
  body .page{padding-block:24px 32px}
  body .record{gap:16px}
- body .record img.photo{width:80px;height:64px;border-radius:var(--r-s)}
+ body .record img{float:none;margin:0}
+ body .heading .actions{width:100%}
+ body .heading .actions .btn{flex:1}
+ body .record>:is(img.photo,.noPhoto){width:80px;height:64px;border-radius:var(--r-s)}
  body .totals{grid-template-columns:1fr;padding:8px 20px}
  body .totals>div,body .totals>div+div{padding:12px 0;display:flex;justify-content:space-between;align-items:baseline}
  body .totals>div+div{border-left:0;border-top:1px solid var(--line)}
@@ -76,10 +90,7 @@ body dl.facts dd{font-weight:500}
 body dl.cost dd{line-height:1.2;font-size:22px;font-weight:560;text-wrap:balance}
 body .yes dl.cost{margin:0;padding:0;border:0}
 body .yes .onlyIf{font-size:14px;color:var(--sub);margin:8px 0 16px}
-body .noPhoto{display:grid;place-items:center;flex:none;width:120px;height:88px;border-radius:var(--r-m);background:var(--wash);color:var(--sub)}
-body .noPhoto svg{width:22px;height:22px}
 @media(max-width:860px){
- body .noPhoto{width:80px;height:64px;border-radius:var(--r-s)}
  body .clientPanel h1{font-size:24px}
  body dl.facts>div{grid-template-columns:140px 1fr}
  body .yes dl.cost dd{font-size:20px}
@@ -88,3 +99,18 @@ body .noPhoto svg{width:22px;height:22px}
 body .housePanel{background:var(--raised)}
 body .housePanel dl.cost{grid-template-columns:auto 1fr;gap:16px 40px}
 body .housePanel dl.cost dd{font-size:19px;text-wrap:nowrap}
+
+/* No sheet at this address */
+.lost{min-height:100dvh;display:grid;grid-template:auto 1fr/minmax(0,5fr) minmax(0,7fr);gap:0 48px;padding:16px 32px 32px;background:var(--paper)}
+.lost>a{grid-column:1/-1;width:fit-content}
+.lost>div{align-self:center}
+.lost h1{font-size:clamp(30px,3.6vw,52px);text-wrap:balance}
+.lost p{margin:16px 0 24px;color:var(--sub);font-size:17px}
+.lost .btn{width:fit-content}
+.lost>img{width:100%;height:100%;max-height:calc(100dvh - 112px);object-fit:cover;border-radius:var(--r-l)}
+@media(max-width:860px){.lost{display:flex;flex-direction:column;gap:32px;padding:12px 16px 16px}.lost>img{flex:1;min-height:0;height:auto}.lost>div{align-self:flex-start}}
+
+/* The record panel */
+body .stack5 dl.facts{margin:0}
+body dl.facts .textlink{display:inline-flex;align-items:center;min-height:28px;margin-right:16px;color:var(--accent);font-weight:550}
+body dialog .wide5{height:auto;aspect-ratio:3/2}

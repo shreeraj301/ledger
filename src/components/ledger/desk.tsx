@@ -1,4 +1,4 @@
-import {Walk} from "./time"
+import {Walk} from "./walk"
 import { plot, plots, picture } from "@/lib/ledger/atlas";
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/react/collapsible";
 import { ChevronDown, ArrowRight } from "lucide-react";

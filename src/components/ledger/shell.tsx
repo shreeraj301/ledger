@@ -19,7 +19,7 @@ export function Logo(){
 }
 export function Modal({title,children,close,wide=false}:{title:string;children:ReactNode;close:()=>void;wide?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const el=ref.current!; el.showModal();el.querySelector<HTMLInputElement>(".find input,form input")?.focus();return ()=>el.close()},[])
+ useEffect(()=>{const el=ref.current!; el.showModal();el.querySelector<HTMLInputElement>(".find input,.inside>form input")?.focus();return ()=>el.close()},[])
  return <dialog aria-label={title} ref={ref} className={wide?"wide":title==="Search Ledger"?"finder":title==="Ledger"?"dialogMenu":""} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
   <div className="inside"><div className="between"><h2>{title}</h2><button className="icon" onClick={close} aria-label="Close"><X/></button></div>{children}</div>
  </dialog>
@@ -47,7 +47,7 @@ export function StudioShell({title,children,action,full=false}:{title:string;chi
  usePageTitle(title,project?.shortName);
  if(!project)return null;
  const close=()=>open(null);
- const at=path==="/overview"?"/":path==="/reviews"||path==="/changes"||path==="/history"?"/decisions":path;
+ const at=path==="/overview"?"/":path;
  const waiting=requests.filter(r=>r.projectId===project.id&&r.status==="pending").length;
  return <div className={"studio"+(full?" full":"")}><SkipLink/>
  <header className="top">

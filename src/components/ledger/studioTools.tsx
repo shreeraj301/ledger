@@ -1,4 +1,3 @@
-import {rooms,finishes} from "@/lib/ledger/spec"
 import {Clear} from "./controls"
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {Link} from "@tanstack/react-router";
@@ -56,17 +55,10 @@ export function Palette({open}:{open:(p:Panel)=>void}){
    if(!clean(q).split(/\s+/).every(term=>haystack.includes(term)))return;
    matches.push({group,node:node(<><span>{name}<small>{detail}</small></span><CornerDownLeft/></>)});
  };
- add("Actions","New change","Record an additional fee",x=><Link to="/changes" hash="new" onClick={close}>{x}</Link>);
+ add("Actions","New change","Record an additional fee",x=><Link to="/decisions" hash="new" onClick={close}>{x}</Link>);
  add("Actions","New project","Create a project",x=><button onClick={()=>open("add")}>{x}</button>);
  add("Actions","All projects","Browse the studio",x=><button onClick={()=>open("archive")}>{x}</button>);
- add("Actions","Review inbox","All projects",x=><Link to="/reviews" hash="studio" onClick={close}>{x}</Link>)
  add("Actions","Handover book","Drawings and approvals",x=><Link to="/handover" onClick={close}>{x}</Link>)
- add("Actions","Project rewind","Compare two dates",x=><Link to="/history" onClick={close}>{x}</Link>)
- add("Actions","Meeting","Present drawings",x=><Link to="/meeting" onClick={close}>{x}</Link>)
- if(project){
- rooms(project).forEach(r=>add("Rooms",r.name,r.sheets.join(" · "),x=><Link to="/rooms" hash={encodeURIComponent(r.name)} onClick={close}>{x}</Link>))
- finishes(project).forEach(a=>add("Materials",a.name,a.spec,x=><Link to="/materials" hash={"finish-"+a.id} onClick={close}>{x}</Link>))
- }
  projects.forEach(row=>add("Projects",row.label,row.detail,x=><Link to="/overview" onClick={()=>{select(row.id);close()}}>{x}</Link>));
  requests.filter(r=>r.status==="pending").forEach(r=>add("Pending approvals",r.title,r.feeImpact?inr(r.feeImpact):"With "+project?.clientName,x=><Link to="/approve/$requestId" params={{requestId:r.id}} onClick={close}>{x}</Link>));
  drawings.forEach(d=>add("Drawings",d.sheet+" · "+d.title,d.versions.map(v=>v.label).join(" · "),x=><Link to="/drawings" hash={d.id} onClick={close}>{x}</Link>));

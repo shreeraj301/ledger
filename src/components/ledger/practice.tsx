@@ -50,7 +50,7 @@ export function Studio(){
  <Segments label="Display projects" items={[{value:"Gallery",label:<><LayoutGrid/><span className="sr-only">Gallery</span></>},{value:"List",label:<><List/><span className="sr-only">List</span></>}]} value={mode} set={view}/></div></div>
  {find&&<div className="find vFind"><Search/><input autoFocus aria-label="Search projects" placeholder="Project, client or city" value={q} onChange={e=>search(e.target.value)}/>{q&&<Clear reset={()=>search("")}/>}</div>}
  {opened&&<Modal title={tab==="Reviews"?"Review inbox":"Activity"} wide close={()=>display(false)}><div className="queue3"><div className="between"><Segments label="Inbox" items={["Reviews","Activity"]} value={tab} set={select}/></div>
- {tab==="Reviews"?<> <Link className="more" to="/reviews" hash="studio">Open review inbox ↗</Link>{todo.slice(0,limit).map(r=><button key={r.id} className="line3" onClick={()=>go(r.projectId,"/reviews#"+r.id)}><small>{projects.find(p=>p.id===r.projectId)?.shortName.split(",")[0]}</small><b>{r.title}</b><StatusMark status={r.status} label={r.status==="pending"?"Awaiting review":"Needs revision"}/><ArrowRight/></button>)}
+ {tab==="Reviews"?<> {todo.slice(0,limit).map(r=><button key={r.id} className="line3" onClick={()=>go(r.projectId,"/decisions#"+r.id)}><small>{projects.find(p=>p.id===r.projectId)?.shortName.split(",")[0]}</small><b>{r.title}</b><StatusMark status={r.status} label={r.status==="pending"?"Awaiting review":"Needs revision"}/><ArrowRight/></button>)}
  {!todo.length&&<p>All reviews complete.</p>}{todo.length>4&&<button className="more" onClick={()=>more(limit===4?todo.length:4)}>{limit===4?"View all "+todo.length+" reviews":"Show fewer"}</button>}</>:decisions.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5).map(d=><button key={d.id} className="rowlink" onClick={()=>go(d.projectId,"/decisions#"+d.id)}>{d.title}<small>{d.actor} · {formatDay(d.createdAt)}</small></button>)}</div>
  </Modal>}
  <div className={"folio4 "+mode}>{rows.map(p=>{
@@ -96,21 +96,3 @@ function Backup(){
  }catch{set("Cannot restore. Choose a complete Ledger studio ZIP.")}}
  return <div className="handover between"><div><small role="status">This browser only · {size} {msg}</small><small>The Mehta house is designed after Aurva Illam by Iki Builds, with its own plan, sizes and front.</small></div><div className="actions"><button className="btn" aria-busy={msg==="Preparing files."} disabled={msg==="Preparing files."} onClick={save}>Back up studio</button><button className="more" onClick={()=>document.getElementById("restore")?.click()}>Restore backup</button><input id="restore" hidden type="file" accept=".zip" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)read(f)}}/></div></div>
 }
-export function Reviews(){
- const {id,requests,drawings}=useProjectData(),[picked,set]=useState<string[]>([]),[preview,open]=useState(false),[note,write]=local("brief"+id,"")
- const drafts=drawings.filter(d=>d.versions[0]?.status==="draft"),selected=drafts.filter(d=>picked.includes(d.id))
- function issue(){
- const group=crypto.randomUUID()
- for(const d of selected){const v=d.versions[0];const rid=useLedger.getState().createRequest({projectId:id,phaseId:d.phaseId,drawingId:d.id,versionId:v.id,kind:"drawing",title:d.sheet+" · "+d.title+" · "+v.label,prompt:[note,v.note].filter(Boolean).join("\n")});useLedger.setState({requests:useLedger.getState().requests.map(r=>r.id===rid?{...r,group}:r)})}
- open(false);set([]);write("")
- }
- return <StudioShell title="Reviews" action={<Link className="btn primary" to="/client/$projectId" params={{projectId:id}}>Homeowner view ↗</Link>}>
- <details className="queue3" ><summary>Prepare a review · {drafts.length} drafts</summary>
- {!drafts.length&&<Link to="/drawings" className="more">Add drawings to begin ↗</Link>}
- {drafts.map(d=><label className="feeCheck" key={d.id}><input type="checkbox" checked={picked.includes(d.id)} onChange={()=>set(picked.includes(d.id)?picked.filter(x=>x!==d.id):[...picked,d.id])}/>{d.sheet} · {d.title} · {d.versions[0].label}</label>)}
- {!!selected.length&&<div className="recStack"><label>What should the homeowner check?<textarea className="control" value={note} onChange={e=>write(e.target.value)}/></label><button disabled={!note.trim()} className="btn" onClick={()=>open(true)}>Preview {selected.length} sheets</button></div>}</details>
- {preview&&<Modal title="Review package" close={()=>open(false)}><p>{note}</p>{selected.map(d=><div key={d.id}><Sheet drawing={d} version={d.versions[0]}/><p>{d.title} · {d.versions[0].note}</p></div>)}<p>No additional fee or time. Use Drawings to propose a variation.</p><button className="btn primary" onClick={issue}>Issue for review</button></Modal>}
- {Array.from(new Set(requests.map(x=>x.group).filter(Boolean))).map((g,i)=>{const group=requests.filter(x=>x.group===g);return <div className="feeSplit" key={g}>Review package {i+1} · {group.filter(x=>x.status!=="pending").length} of {group.length} answered · {group.filter(x=>x.status==="approved").length} approved</div>})}
- <ReviewQueue/></StudioShell>}
-import {Inbox as ReviewQueue} from "./inbox"
-export {Rewind,Meeting} from "./time"

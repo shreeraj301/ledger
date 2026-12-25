@@ -7,4 +7,7 @@ npm install
 npm run dev
 ```
 
-A design prototype of a shared approval record for architects and their clients. Opens on the Mehta residence. Use **Client view** for the homeowner screens. The case study is at `/case-study`.
+A design prototype. It opens on the Mehta residence as a 3D house, with a marker on each decision. **Homeowner** in the top bar shows the client's side.
+
+- `src/lib/house/plan.js` holds the house in metres. The 3D model and the drawing sheets are both made from it.
+- The house is designed after Aurva Illam by Iki Builds, with its own plan, sizes and front.

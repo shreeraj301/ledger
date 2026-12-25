@@ -1,16 +1,17 @@
 import { MessageCircle, Users } from "lucide-react";
-import {Inspect} from "./inbox"
+import {Inspect} from "./record"
+import { RequestComposer, SentNote } from "./composer";
+import type { Decision } from "@/lib/ledger/types";
 import {Clear} from "./controls"
-import {Receipt} from "./records";
 import {Calendar, dayKey} from "./calendar";
 import { Picker, phaseItems } from "./picker";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatWhen, sourceLabel } from "@/lib/ledger/format";
+import { extraTime, firstName, formatWhen, inr, sourceLabel } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
 import { useProjectData } from "@/lib/ledger/use-project";
 import type { DecisionStatus } from "@/lib/ledger/types";
-import { Field, Photo, PrimaryButton, QuietButton, SecondaryButton, StatusMark, areaClass, cx, fieldClass } from "./primitives";
+import { CopyLink, Field, Photo, PrimaryButton, QuietButton, SecondaryButton, StatusMark, areaClass, cx, fieldClass } from "./primitives";
 import { StudioShell } from "./shell";
 
 const FILTERS: Array<{ id: "all" | DecisionStatus; label: string }> = [
@@ -27,10 +28,12 @@ export function DecisionsPage() {
 
   const [date,setDate]=useState("");
   const target=useRouterState({select:s=>s.location.hash.replace(/^#/,"")});
+  const [change, setChange] = useState(false), [sent, setSent] = useState("");
   useEffect(()=>{
+    if(target==="new"){setOpenPaste(false);setChange(true);return}
     if(!target)return;
     setQuery("");setPhaseId("all");setStatus("all");setDate("");
-    requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({block:"center"}))
+    requestAnimationFrame(()=>(document.getElementById(target)??document.querySelector(`[data-request="${CSS.escape(target)}"]`))?.scrollIntoView({block:"center"}))
   },[target]);
   const [query, setQuery] = useState("");
   const [phaseId, setPhaseId] = useState("all");
@@ -54,6 +57,7 @@ export function DecisionsPage() {
   const actorRef = useRef<HTMLButtonElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
+  const changeRef = useRef<HTMLButtonElement>(null);
   const [added, setAdded] = useState("");
 
   // Opening the paste form moves focus into it; closing it hands focus back to the button that opened it.
@@ -94,24 +98,56 @@ export function DecisionsPage() {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [decisions, phaseId, query, status,date]);
 
+  const waiting = visible.filter((d) => d.status === "pending" || d.status === "change_requested");
+  const record = visible.filter((d) => !waiting.includes(d));
+
   if (!project) return null;
 
   return (
     <StudioShell
       title="Decisions"
-      action={<SecondaryButton className="primary"
+      action={<div className="actions">
+        <SecondaryButton
           buttonRef={openRef}
           expanded={openPaste}
           disabled={openPaste}
           onClick={() => {
+            setChange(false);
             setOpenPaste(true);
             setDiscarding(false);
             setAdded("");
           }}
         >
           Add from WhatsApp
-        </SecondaryButton>}>
+        </SecondaryButton>
+        <PrimaryButton
+          buttonRef={changeRef}
+          disabled={change}
+          onClick={() => {
+            setOpenPaste(false);
+            setSent("");
+            setChange(true);
+          }}
+        >
+          Record a change
+        </PrimaryButton>
+      </div>}>
 <div>
+        {change && (
+          <RequestComposer
+            projectId={project.id}
+            kind="change"
+            onCancel={() => {
+              setChange(false);
+              requestAnimationFrame(() => changeRef.current?.focus());
+            }}
+            onDone={(id) => {
+              setChange(false);
+              setSent(id);
+            }}
+          />
+        )}
+        {sent && <SentNote requestId={sent} />}
         <p role="status" className={cx("text-sm text-ink", added ? "mt-3" : "sr-only")}>
           {added}
         </p>
@@ -242,48 +278,83 @@ export function DecisionsPage() {
       </div>
 
       {(date||query||phaseId!=="all"||status!=="all")&&<div className="between"><small role="status">{visible.length} matching records</small><button className="more" onClick={()=>{setDate("");setStatus("all");setQuery("");setPhaseId("all")}}>Clear filters</button></div>}
-      <ul id="decision-list" className="mt-6 divide-y divide-hairline border-t border-hairline">
-        {visible.length === 0 ? (
-          <li className="py-8 text-base text-body">
-            {decisions.length === 0
-              ? "Nothing on the record yet. Send something for approval, or add a WhatsApp message."
-              : "Nothing in the record matches that."}
-          </li>
-        ) : (
-          visible.map((decision) => {
-            const phase = phases.find((p) => p.id === decision.phaseId);
-            return (
-              <li key={decision.id} id={decision.id} className="record">
-                {decision.image ? (
-                  <Photo src={decision.image} alt="" className="size-20 shrink-0 rounded-md" />
-                ) : (
-                  <span className="noPhoto" aria-hidden>
-                    {decision.source === "whatsapp" ? <MessageCircle /> : <Users />}
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <StatusMark status={decision.status} />
-                    <span className="text-sm text-muted">{sourceLabel(decision.source)}</span>
-                    <time className="text-sm text-muted" dateTime={decision.createdAt}>
-                      {formatWhen(decision.createdAt)}
-                    </time>
-                  </div>
-                  <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.requestId?<Link className="textlink" to="/approve/$requestId" params={{requestId:decision.requestId}}>{decision.title} ↗</Link>:decision.title}</h2>
-                  {decision.body !== decision.title ? <p className="mt-1 text-sm text-body">{decision.body}</p> : null}
-                  <p className="mt-2 text-sm text-muted">
-                    {decision.actor}, {decision.actorRole === "client" ? "client" : "architect"}
-                    {phase ? `. ${phase.name}` : ""}
-                    {decision.sentAt ? `. Sent ${formatWhen(decision.sentAt)}` : ""}
-                  </p>
-                  {decision.status==="approved"&&requests.filter(r=>r.id===decision.requestId&&r.status==="approved").map(r=><details className="history24" key={r.id}><summary>View approval receipt</summary><Receipt studio r={r}/></details>)}
-                  <Inspect d={decision}/>
-                </div>
-              </li>
-            );
-          })
+      <div id="decision-list">
+        {waiting.length > 0 && (
+          <section aria-labelledby="waiting-title">
+            <h2 id="waiting-title">Waiting on {firstName(project.clientName)}</h2>
+            <ul>{waiting.map((d) => <Entry key={d.id} decision={d} />)}</ul>
+          </section>
         )}
-      </ul>
+        <section aria-labelledby="record-title">
+          <h2 id="record-title">On the record</h2>
+          <ul>{record.map((d) => <Entry key={d.id} decision={d} />)}</ul>
+          {record.length === 0 && (
+            <p className="empty">
+              {decisions.length === 0
+                ? "Nothing here yet. Record a change, or add a WhatsApp message."
+                : "Nothing on the record matches that."}
+            </p>
+          )}
+        </section>
+      </div>
     </StudioShell>
+  );
+}
+
+/** One decision. While it waits, the cost and the way to ask for the yes sit right on it. */
+function Entry({ decision: d }: { decision: Decision }) {
+  const { project, phases, drawings, requests } = useProjectData(d.projectId);
+  const r = requests.find((x) => x.id === d.requestId);
+  const phase = phases.find((p) => p.id === d.phaseId);
+  const sheets = r ? drawings.filter((s) => s.id === r.drawingId || r.affected?.includes(s.sheet)) : [];
+  const pending = r?.status === "pending" && d.status === "pending";
+  return (
+    <li id={d.id} data-request={d.status === "noted" ? undefined : d.requestId} className="record">
+      {d.image ? (
+        <Photo src={d.image} alt="" />
+      ) : (
+        <span className="noPhoto" aria-hidden>
+          {d.source === "whatsapp" ? <MessageCircle /> : <Users />}
+        </span>
+      )}
+      <div className="min-w-0">
+        <div className="recordMeta">
+          <StatusMark status={d.status} />
+          <span>{sourceLabel(d.source)}</span>
+          <time dateTime={d.createdAt}>{formatWhen(d.createdAt)}</time>
+        </div>
+        <h3>{d.title}</h3>
+        {d.body !== d.title && <p>{d.body}</p>}
+        {pending && r && (
+          <p className="recordCost">
+            <b>{r.feeImpact ? `${inr(r.feeImpact)} extra` : "No extra fee"}</b>
+            {r.timeImpact && <span>{extraTime(r.timeImpact)}</span>}
+            {sheets.map((s) => (
+              <Link key={s.id} to="/drawings" hash={s.id}>
+                {s.sheet}
+              </Link>
+            ))}
+          </p>
+        )}
+        {!pending && (
+          <p className="recordBy">
+            {d.actor}, {d.actorRole === "client" ? "client" : "architect"}
+            {phase ? `. ${phase.name}` : ""}
+            {d.sentAt ? `. Sent ${formatWhen(d.sentAt)}` : ""}
+          </p>
+        )}
+        <div className="actions">
+          {pending && r && (
+            <>
+              <Link className="btn" to="/approve/$requestId" params={{ requestId: r.id }}>
+                Open as {firstName(project?.clientName ?? "the client")}
+              </Link>
+              <CopyLink requestId={r.id} />
+            </>
+          )}
+          <Inspect d={d} />
+        </div>
+      </div>
+    </li>
   );
 }

@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { inr } from "./format";
-import { loadRemote, remoteEnabled, saveRemote, saveClient, watchRemote, ensureFirm, loadClient } from "./remote";
 import { SEED } from "./seed";
 import type {
   ActorRole,
@@ -376,7 +375,6 @@ export const useLedger = create<LedgerState>()(
       },
       createProject: ({ name, clientName, location, firm }) => {
         const id = uid("prj");
-        const token = crypto.randomUUID().replace(/-/g, "");
         const project = {
           id,
           name: name.trim(),
@@ -388,7 +386,6 @@ export const useLedger = create<LedgerState>()(
           architect: "",
           firm,
           cover: "",
-          clientToken: token,
         };
         const phase = {
           id: uid("ph"),
@@ -433,76 +430,3 @@ export const useLedger = create<LedgerState>()(
     },
   ),
 );
-
-let remoteLive = false;
-let subscribed = false;
-let clientToken: string | null = null;
-let applyingRemote = false;
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-
-function snapshot(state: LedgerState): LedgerData {
-  return {
-    activeProjectId: state.activeProjectId,
-    projects: state.projects,
-    phases: state.phases,
-    drawings: state.drawings,
-    requests: state.requests,
-    decisions: state.decisions,
-    invoices: state.invoices,
-  };
-}
-
-function scheduleSave() {
-  if (!remoteLive || applyingRemote) return;
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const data = snapshot(useLedger.getState());
-    const write = clientToken ? saveClient(clientToken, data) : saveRemote(data);
-    void write.catch(() => {});
-  }, 400);
-}
-
-function applyRemote(next: LedgerData) {
-  applyingRemote = true;
-  useLedger.setState(next);
-  applyingRemote = false;
-}
-
-let hydratedFirm = false;
-
-export async function hydrateLedger() {
-  if (!remoteEnabled || typeof window === "undefined") return false;
-  try {
-    clientToken = null;
-    await ensureFirm();
-    const remote = await loadRemote();
-    if (remote) applyRemote(remote);
-    remoteLive = true;
-    if (!hydratedFirm) {
-      hydratedFirm = true;
-      watchRemote((next) => applyRemote(next));
-    }
-    if (!subscribed) {
-      subscribed = true;
-      useLedger.subscribe(() => scheduleSave());
-    }
-    return true;
-  } catch (err) {
-    applyingRemote = false;
-    throw err instanceof Error ? err : new Error("Could not open this studio.");
-  }
-}
-
-export async function hydrateClient(token: string) {
-  if (!remoteEnabled) return false;
-  const remote = await loadClient(token);
-  if (!remote) return false;
-  clientToken = token;
-  applyRemote(remote);
-  remoteLive = true;
-  if (!subscribed) {
-    subscribed = true;
-    useLedger.subscribe(() => scheduleSave());
-  }
-  return true;
-}

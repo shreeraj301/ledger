@@ -213,7 +213,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         <div><dt>Extra time</dt><dd>{req.timeImpact?extraTime(req.timeImpact):"None"}</dd></div>
       </dl>{req.status==="pending"&&<p className="onlyIf">{req.outOfScope?"This is outside the agreed scope. ":""}The fee is added only if you agree.</p>}</>}
       {req.status === "approved" ? (
-        <div ref={resultRef} tabIndex={-1} className="response">
+        <div ref={resultRef} tabIndex={-1} className="response mt-3">
           <StatusMark status="approved" label={req.kind === "change" ? "Agreed" : undefined} />
           <p className="mt-3 text-base text-ink">
             Your response is on the record.
@@ -225,7 +225,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
           <details className="history24"><summary>View approval receipt</summary><Receipt r={req}/></details>
         </div>
       ) : req.status === "change_requested" ? (
-        <div ref={resultRef} tabIndex={-1} className="response">
+        <div ref={resultRef} tabIndex={-1} className="response mt-3">
           <StatusMark status="change_requested" />
           {req.changeNote ? <p className="mt-3 text-base text-body">{req.changeNote}</p> : null}
           <p className="mt-2 text-sm text-muted">

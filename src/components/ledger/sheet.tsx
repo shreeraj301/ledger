@@ -1,6 +1,7 @@
 import {Folio} from "./folio"
 import {plot} from "@/lib/ledger/atlas"
-import {Plan} from "./plan"
+import {HouseSheet} from "@/components/house/house-sheet"
+import {drawSheet} from "@/lib/house/sheets";
 import {useId} from "react";
 import {useProjectData} from "@/lib/ledger/use-project";
 import {formatDay} from "@/lib/ledger/format";
@@ -10,7 +11,7 @@ export function Sheet({drawing:d,version:v}:{drawing:Drawing;version:DrawingVers
  const {requests,project}=useProjectData(d.projectId);
  const approved=requests.find(r=>r.versionId===v.id&&r.status==="approved"&&r.decidedAt&&r.decidedBy);
  if(v.file)return <svg role="img" aria-label={d.title+" "+v.label} className="sheet" viewBox={"0 0 "+v.file.width+" "+v.file.height}><image href={(globalThis as any).photos?.[v.image]} width="100%" height="100%"/></svg>;
- if(d.id==="dr-m-plan")return <Plan rev={v.label} date={formatDay(v.uploadedAt)}/>;
+ if(d.projectId==="mehta"&&drawSheet(d.sheet,v.label))return <HouseSheet d={d} v={v}/>;
  if(plot(d))return <Folio d={d} v={v}/>;
  const b=v.label==="Rev B",plan=d.sheet==="A-101", stair=d.sheet==="A-301",kitchen=d.sheet==="ID-04";
  return <svg className="sheet" viewBox="0 0 480 300" role="img" aria-label={d.title+" "+v.label+" drawing"}>
@@ -48,8 +49,8 @@ export function Sheet({drawing:d,version:v}:{drawing:Drawing;version:DrawingVers
  <text x="205" y="281" fontSize="7">{formatDay(v.uploadedAt)}</text>
  <text x="298" y="269" fontSize="6">SCALE</text><text x="298" y="281" fontSize="8">NTS</text>
  <text x="365" y="276">{d.sheet}</text><text x="427" y="276">{v.label}</text></g>
- {approved&&v.status==="latest_approved"&&<g className="seal" transform="translate(298 251)" fill="#8c3525" fontFamily="monospace">
- <rect x="-2" y="-19" width="158" height="22" rx="1" fill="#fffdf6" stroke="#8c3525"/>
+ {approved&&v.status==="latest_approved"&&<g className="seal" transform="translate(298 251)" fill="#1f5a43" fontFamily="monospace">
+ <rect x="-2" y="-19" width="158" height="22" rx="1" fill="#fffdf6" stroke="#1f5a43"/>
  <text fontWeight="bold" x="3" y="-10" fontSize="8">APPROVED / {v.label.toUpperCase()}</text>
  <text x="3" y="-1" fontSize="7">{approved.decidedBy!.slice(0,19)} · {formatDay(approved.decidedAt!)}</text></g>}
  </svg>

@@ -353,8 +353,8 @@ export const SEED: LedgerData = {
       title: "Puja room in place of the study",
       kind: "change",
       prompt:
-        "You asked to turn the study into a puja room, with a small ante space off the court. That was not in the scope we agreed in March. The fee below covers redrawing three sheets and a short structural check.",
-      image: "/photos/mehta-court.jpg",
+        "You asked to turn the study into a puja room, with a small ante space off the court. That was not in the scope we agreed in March. The fee below covers redrawing A-101 and ID-05, and a short structural check.",
+      image: "/photos/mehta-puja.jpg",
       status: "pending",
       createdAt: "2026-10-06T17:45:00+05:30",
       outOfScope: true,
@@ -463,7 +463,7 @@ export const SEED: LedgerData = {
       actorRole: "architect",
       source: "approval_request",
       createdAt: "2026-10-06T17:45:00+05:30",
-      image: "/photos/mehta-court.jpg",
+      image: "/photos/mehta-puja.jpg",
       requestId: "req-m-puja",
     },
     {

@@ -33,7 +33,7 @@ export function Select4({ label, items, value, set }: Base & { items: string[] }
       menuWidth={166}
       radius={8}
       showTags={false}
-      accentColor="var(--red)"
+      accentColor="var(--accent)"
       surfaceColor="var(--raised)"
       textColor="var(--ink)"
       highlightColor="var(--wash)"

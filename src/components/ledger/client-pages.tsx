@@ -9,13 +9,15 @@ import {Sheet} from "./sheet";
 import {useCover} from "./studioTools";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { firstName, formatDay, formatWhen, inr, kindLabel, sourceLabel } from "@/lib/ledger/format";
+import { extraTime, firstName, formatDay, formatWhen, inr, kindLabel, sourceLabel } from "@/lib/ledger/format";
 import { useLedger } from "@/lib/ledger/store";
 import { useProjectData } from "@/lib/ledger/use-project";
 import { Photo, PrimaryButton, SecondaryButton, SkipLink, StatusMark, areaClass, cx, fieldClass, secondaryClass, usePageTitle } from "./primitives";
 import { ThemeToggle } from "./theme";
 
 import { Logo } from "./shell";
+import { HouseFrame } from "../house/house-frame";
+import { placeOf } from "@/lib/house/places";
 function ClientFrame({children}:{children:React.ReactNode}){return <><SkipLink/><main className="client" id="content" tabIndex={-1}>{children}</main></>}
 function BrokenLink({what}:{what:string}){
  usePageTitle("Link not found");
@@ -47,7 +49,7 @@ export function ClientHome({ projectId }: { projectId: string }) {
  <h2 id="area0">{waiting.length?waiting.length+" awaiting your review":"For you"}</h2>
  {!waiting.length&&<p className="empty">You’re up to date.</p>}
  {waiting.map(r=><div key={r.id} className="request"><Link to="/approve/$requestId" params={{requestId:r.id}}>
- {(r.image||r.options?.[0]?.image)&&<Photo src={r.image||r.options![0].image} alt=""/>}<div><small>{r.deadline&&"By "+r.deadline+" · "}{r.room?"Material selection":kindLabel(r.kind)} {r.feeImpact? " · "+inr(r.feeImpact):""}</small><h3>{r.title}</h3><StatusMark status={r.status}/></div></Link></div>)}
+ {(r.image||r.options?.[0]?.image)&&<Photo src={r.image||r.options![0].image} alt=""/>}<div><small>{r.deadline&&"By "+r.deadline+" · "}{r.kind==="options"?"Material selection":kindLabel(r.kind)} {r.feeImpact? " · "+inr(r.feeImpact):""}</small><h3>{r.title}</h3><StatusMark status={r.status}/></div></Link></div>)}
  </>}{tab===1&&<><h2 className="recent" id="area1">Approved drawings</h2>
  {drawings.flatMap(d=>d.versions.filter(v=>verified(v,requests)).map(v=>{
  const r=requests.find(x=>x.versionId===v.id&&x.status==="approved");
@@ -146,9 +148,9 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
     setError("");
   };
 
-  return (
-    <ClientFrame>
-      <header className="between"><Link to="/client/$projectId" params={{projectId:project.id}}><Logo/></Link><div className="actions"><ThemeToggle/><Link className="more" to="/">Studio ↗</Link></div></header>
+  const inHouse=!!placeOf(req);
+  const header=<header className="between"><Link to="/client/$projectId" params={{projectId:project.id}}><Logo/></Link><div className="actions"><ThemeToggle/><Link className="more" to="/">Studio ↗</Link></div></header>;
+  const body = (<>
 
       {/* The thing being decided is the largest text on the page; the project and phase sit above it as context. */}
       <p className="mt-10 text-sm text-muted">
@@ -156,7 +158,12 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
         {phase?.status === "current" ? ", current phase" : ""}
       </p>
       <h1 className="mt-2 font-display text-display font-medium tracking-tight">{req.title}</h1>
-      {req.original&&<div className="note5">Original scope · {req.original}</div>}{!!req.affected?.length&&<p>Affected sheets · {req.affected.join(", ")}</p>}{req.deadline&&<p>Review by {req.deadline}</p>}<p className="prompt">{req.prompt}</p>
+      <p className="prompt">{req.prompt}</p>
+      {(req.original||!!req.affected?.length||req.deadline)&&<dl className="facts">
+        {req.original&&<div><dt>In the scope today</dt><dd>{req.original}</dd></div>}
+        {!!req.affected?.length&&<div><dt>Sheets redrawn</dt><dd>{req.affected.join(" and ")}</dd></div>}
+        {req.deadline&&<div><dt>Review by</dt><dd>{req.deadline}</dd></div>}
+      </dl>}
 
       <Thread r={req}/>{req.options && req.options.length > 0 ? (
         <ul className="choices">
@@ -189,7 +196,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
             );
           })}
         </ul>
-      ) : hero && !version ? (
+      ) : hero && !version && !inHouse ? (
         <Photo src={hero} alt={req.title} eager sizes="(min-width: 512px) 30rem, 100vw" className="clientHero" />
       ) : null}
 
@@ -200,11 +207,13 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
        <button className="btn" onClick={()=>open(true)}>{req.status==="pending"?"Review & add pins":"View drawing"} · {version.marks?.length||0} notes</button>
        <Walk client d={drawing} v={version}/>{view&&<Viewer client d={{...drawing,versions:drawing.versions.filter(v=>v.id===version.id||v.uploadedAt<version.uploadedAt&&requests.some(r=>r.versionId===v.id))}} version={version} initial="Sheet" close={()=>open(false)}/>}
       </section>}
-      {req.kind==="drawing"&&req.status==="pending"&&<p>No additional fee or schedule change proposed.</p>}
-      {req.kind==="change"&&<div className="impact"><small>{req.outOfScope?"Outside the agreed scope":"Change fee"}</small><span className="amount">{inr(req.feeImpact??0)}</span><p>{req.timeImpact}</p>{req.status==="pending"&&<small>This fee is added only if you agree.</small>}</div>}
+      <div className="yes" data-done={req.status!=="pending"||undefined}>{req.kind==="drawing"&&req.status==="pending"&&<p>No additional fee or schedule change proposed.</p>}
+      {req.kind==="change"&&<><dl className="cost">
+        <div><dt>Extra fee</dt><dd>{inr(req.feeImpact??0)}</dd></div>
+        <div><dt>Extra time</dt><dd>{req.timeImpact?extraTime(req.timeImpact):"None"}</dd></div>
+      </dl>{req.status==="pending"&&<p className="onlyIf">{req.outOfScope?"This is outside the agreed scope. ":""}The fee is added only if you agree.</p>}</>}
       {req.status === "approved" ? (
         <div ref={resultRef} tabIndex={-1} className="response">
-          <Receipt r={req}/>
           <StatusMark status="approved" label={req.kind === "change" ? "Agreed" : undefined} />
           <p className="mt-3 text-base text-ink">
             Your response is on the record.
@@ -213,6 +222,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
             {req.decidedBy ?? firstName(project.clientName)} {req.kind === "change" ? "agreed to this change" : "approved this"}
             {req.decidedAt ? ` on ${formatWhen(req.decidedAt)}` : ""}.
           </p>
+          <details className="history24"><summary>View approval receipt</summary><Receipt r={req}/></details>
         </div>
       ) : req.status === "change_requested" ? (
         <div ref={resultRef} tabIndex={-1} className="response">
@@ -235,7 +245,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
               }}
             >
               <p className="font-display text-lg font-medium text-ink">
-                {req.kind === "change" ? "Agree to this change" : "Approve"} {req.title}
+                {req.kind === "change" ? "Add your name to agree" : `Approve ${req.title}`}
               </p>
               <label className="mt-4 block" htmlFor="approver-name">
                 <span className="mb-2 block text-sm font-medium text-ink">Your name</span>
@@ -359,6 +369,7 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
           {note}
         </p>
       ) : null}
+      </div>
 
       {(req as any).group&&<section className="invoice"><h3>In this review</h3>{requests.filter(x=>(x as any).group===(req as any).group).map(x=><Link className="rowlink" key={x.id} to="/approve/$requestId" params={{requestId:x.id}}>{x.title}<StatusMark status={x.status}/></Link>)}</section>}
       {req.status==="approved"&&requests.some(x=>x.projectId===req.projectId&&x.status==="pending")&&<Link className="btn primary" to="/approve/$requestId" params={{requestId:requests.find(x=>x.projectId===req.projectId&&x.status==="pending")!.id}}>Next review →</Link>}
@@ -375,6 +386,6 @@ export function ApprovalPage({ requestId }: { requestId: string }) {
           Everything shared with you
         </Link>
       </footer>
-    </ClientFrame>
-  );
+    </>);
+  return inHouse ? <HouseFrame req={req} header={header}>{body}</HouseFrame> : <ClientFrame>{header}{body}</ClientFrame>;
 }

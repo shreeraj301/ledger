@@ -40,7 +40,7 @@ export async function makeFile(data:Data,req?:ApprovalRequest,invoice?:Invoice,z
  const pdf=await (window as any).PDFLib.PDFDocument.create();
  const canvas=document.createElement("canvas");canvas.width=1240;canvas.height=1754;
  const c=canvas.getContext("2d")!;
- const accent="#963d24",ink="#272720",muted="#595950";
+ const accent="#1f5a43",ink="#272720",muted="#595950";
  const label=req?"Approval receipt":invoice?"Invoice":"Project record";
  let y=0,n=0;const copy:{t:string;y:number;size:number}[]=[];const plain=await pdf.embedFont("Helvetica");
  const font=(size:number,serif=false)=>size+"px "+(serif?"Georgia, serif":"Arial, sans-serif");

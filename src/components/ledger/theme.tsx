@@ -1,8 +1,8 @@
 import { Moon, Sun } from "lucide-react";
 import { cx } from "./primitives";
 
-const LIGHT = "#f7f7f4";
-const DARK = "#1a1a18";
+const LIGHT = "#f6f8f1";
+const DARK = "#0f1915";
 
 export const THEME_BOOT = `(function(){try{var t=localStorage.getItem("ledger-theme");var d=t==="dark";var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"${DARK}":"${LIGHT}");}catch(e){}})();`;
 

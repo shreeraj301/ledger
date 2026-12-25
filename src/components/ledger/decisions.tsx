@@ -1,3 +1,4 @@
+import { MessageCircle, Users } from "lucide-react";
 import {Inspect} from "./inbox"
 import {Clear} from "./controls"
 import {Receipt} from "./records";
@@ -255,7 +256,11 @@ export function DecisionsPage() {
               <li key={decision.id} id={decision.id} className="record">
                 {decision.image ? (
                   <Photo src={decision.image} alt="" className="size-20 shrink-0 rounded-md" />
-                ) : null}
+                ) : (
+                  <span className="noPhoto" aria-hidden>
+                    {decision.source === "whatsapp" ? <MessageCircle /> : <Users />}
+                  </span>
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <StatusMark status={decision.status} />
@@ -264,14 +269,15 @@ export function DecisionsPage() {
                       {formatWhen(decision.createdAt)}
                     </time>
                   </div>
-                  <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.requestId?<Link className="textlink" to="/approve/$requestId" params={{requestId:decision.requestId}}>{decision.title} ↗</Link>:decision.title}</h2><Inspect d={decision}/>
-                  {decision.status==="approved"&&requests.filter(r=>r.id===decision.requestId&&r.status==="approved").map(r=><details className="history24" key={r.id}><summary>View approval receipt</summary><Receipt studio r={r}/></details>)}
+                  <h2 className="mt-2 font-display text-lg font-medium text-ink">{decision.requestId?<Link className="textlink" to="/approve/$requestId" params={{requestId:decision.requestId}}>{decision.title} ↗</Link>:decision.title}</h2>
                   {decision.body !== decision.title ? <p className="mt-1 text-sm text-body">{decision.body}</p> : null}
                   <p className="mt-2 text-sm text-muted">
-                    {decision.actor} · {decision.actorRole === "client" ? "Client" : "Architect"}
-                    {phase ? ` · ${phase.name}` : ""}
-                    {decision.sentAt ? ` · Sent ${formatWhen(decision.sentAt)}` : ""}
+                    {decision.actor}, {decision.actorRole === "client" ? "client" : "architect"}
+                    {phase ? `. ${phase.name}` : ""}
+                    {decision.sentAt ? `. Sent ${formatWhen(decision.sentAt)}` : ""}
                   </p>
+                  {decision.status==="approved"&&requests.filter(r=>r.id===decision.requestId&&r.status==="approved").map(r=><details className="history24" key={r.id}><summary>View approval receipt</summary><Receipt studio r={r}/></details>)}
+                  <Inspect d={decision}/>
                 </div>
               </li>
             );

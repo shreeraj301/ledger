@@ -1,0 +1,198 @@
+/* The green base. Loaded last, so these values win over the older sets in styles.css, studio.css and four.css. */
+html:root:not(.dark){
+ --paper:#f6f8f1;--raised:#fffffb;--side:#eef2e7;--wash:#e3ead9;--ink:#17362d;--sub:#4c6459;--line:#d3ddcc;--fine:#c3d0bc;
+ --accent:#1f5a43;--orange:#2f7a5a;--tint:#deeadb;--green:#1d6848;--gold:#874813;--danger:#a02f1d;
+ --stage:radial-gradient(ellipse at 53% 42%,#fafaef 0,#ecf0e3 48%,#dce5d6 100%);--glass:#fffffbf2;--mark:#e08b43;
+ --float:0 5px 16px #23351e0f,0 12px 40px #28382112;
+}
+html:root.dark{
+ --paper:#0f1915;--raised:#17241e;--side:#0c1411;--wash:#21322a;--ink:#eef4ec;--sub:#abbfb4;--line:#293c33;--fine:#3a5146;
+ --accent:#8fd3b1;--orange:#8fd3b1;--tint:#1c3a2d;--green:#8fd3b1;--gold:#f2b27c;--danger:#ff9d88;
+ --stage:radial-gradient(ellipse at 53% 42%,#2a4238 0,#182720 55%,#0f1915 100%);--glass:#17241ef2;--mark:#f2a35c;
+ --float:0 6px 20px #0004,0 14px 44px #0003;
+}
+.status:is(.due,.change_requested){color:var(--gold)}
+.totals>div:first-child .amount{color:var(--ink)}
+[role=alert]{color:var(--danger)}
+
+/* Top bar: the project, the five places, the client's view */
+body .top{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;height:80px;padding:0 32px;background:var(--paper);border-bottom:1px solid var(--line)}
+body .full .top{position:absolute;inset:0 0 auto;background:none;border:0;pointer-events:none}
+.full .top>*{pointer-events:auto}
+.topLeft{display:flex;align-items:center;gap:12px;min-width:0;justify-self:start}
+body .top .wordmark{white-space:nowrap;font-size:24px;letter-spacing:-.045em;gap:8px;height:48px;padding:0;font-weight:550}
+body .top .wordmark svg{width:26px;height:26px}
+body .top .pick{min-width:0}
+body .top .pickTrigger{height:40px;min-height:40px;border-radius:20px;padding:0 12px 0 16px;background:var(--glass);border:1px solid var(--line);font-size:14px;max-width:212px;width:auto}
+body .top .pickTrigger img{display:none}
+body nav.places{display:flex;gap:4px;margin:0;padding:4px;border-radius:28px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--float)}
+body nav.places a{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;font-size:14px;font-weight:550;color:var(--ink)}
+nav.places a svg{width:17px;height:17px}
+nav.places a:hover{background:var(--wash)}
+body nav.places a[aria-current=page]{background:var(--accent);color:var(--raised)}
+nav.places b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--raised);font-size:12px;line-height:20px;text-align:center;font-weight:600}
+nav.places a[aria-current=page] b{background:var(--raised);color:var(--accent)}
+body .top .actions{justify-self:end;flex-wrap:nowrap;gap:8px}
+body .top .actions .btn{border-radius:20px;background:var(--glass);height:40px;padding:0 16px}
+body .full .top .actions .icon{background:var(--glass);border-radius:50%}
+body .studio .workspace{margin-left:0;padding-left:0}
+body .btn{border-radius:22px}
+.fullPage{outline:0}
+
+/* The house */
+.houseView{position:relative;overflow:hidden;background:var(--stage);isolation:isolate}
+.fullPage .houseView{height:100dvh;min-height:560px}
+.houseView canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;opacity:0;transition:opacity .5s var(--ease)}
+.houseView[data-ready=on] canvas{opacity:1}
+.houseView canvas:active{cursor:grabbing}
+.housePicture{position:absolute;inset:0;width:calc(100% - var(--cover-right,0px));height:calc(100% - var(--cover-bottom,0px));object-fit:contain}
+[data-open]>.housePicture{object-fit:cover}
+.houseName{position:absolute;left:32px;top:112px;pointer-events:none}
+body .houseName h1{font-size:clamp(30px,2.6vw,44px);font-weight:550;letter-spacing:-.045em;margin:0}
+.houseName p{color:var(--sub);margin-top:4px}
+body .houseName .houseStage{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--ink)}
+.stageDots{display:flex;gap:4px}
+.stageDots i{width:16px;height:4px;border-radius:2px;background:var(--fine)}
+.stageDots i[data-status=completed]{background:var(--accent)}
+.stageDots i[data-status=current]{background:var(--mark);width:24px}
+
+.pin{position:absolute;left:0;top:0;width:0;height:0;min-height:0;padding:0;z-index:1}
+.pin{transition:opacity .24s,visibility .24s}
+.houseView:not([data-bare]) .pin{opacity:0;visibility:hidden}
+.pin:before{content:"";position:absolute;left:-1px;bottom:4px;width:2px;height:28px;background:var(--raised)}
+.pin:after{content:"";position:absolute;left:-6px;bottom:-4px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--raised);box-sizing:border-box}
+.pin>span{position:absolute;bottom:32px;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;white-space:nowrap;font-size:14px;font-weight:550;background:var(--glass);color:var(--ink);box-shadow:var(--float);transition:background-color .16s,color .16s}
+.pin i{width:8px;height:8px;border-radius:50%;background:var(--mark)}
+.pin svg{width:16px;height:16px;stroke-width:2.4;color:var(--green)}
+.pin[data-state=waiting],.pin[data-state=changes]{z-index:2}
+html:not(.dark) .pin[data-state=waiting]>span,html:not(.dark) .pin[data-state=changes]>span{background:#17362d;color:#fff}
+html.dark .pin[data-state=waiting]>span,html.dark .pin[data-state=changes]>span{background:var(--accent);color:#0f1915}
+html.dark .pin[data-state=waiting] i{background:#a8480b}
+.pin:hover>span{background:var(--wash)}
+html:not(.dark) .pin[data-state=waiting]:hover>span{background:#0f261f}
+html.dark .pin[data-state=waiting]:hover>span{background:#b2e4cb}
+body .pin:focus-visible{outline:none}
+.pin:focus-visible>span{outline:3px solid var(--mark);outline-offset:3px}
+
+.waitingCard,.housePanel{position:absolute;right:32px;background:var(--glass);border-radius:24px;box-shadow:var(--float);z-index:3}
+.waitingCard{bottom:32px;width:336px;padding:20px 12px 12px}
+body .waitingCard h2{font-size:16px;font-weight:600;letter-spacing:-.02em;padding:0 12px 8px}
+.waitingCard>:is(a,button){display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:60px;padding:8px 12px;border-radius:14px}
+.waitingCard>:is(a,button):hover{background:var(--wash);color:var(--ink)}
+.waitingCard b{display:block;font-size:15px;font-weight:550;letter-spacing:-.015em}
+.waitingCard svg{color:var(--sub)}
+.housePanel{top:112px;width:368px;max-height:calc(100% - 144px);overflow:auto;padding:24px;animation:panelIn .32s var(--ease)}
+@keyframes panelIn{from{opacity:0;transform:translateX(16px)}}
+body .housePanel h2{font-size:26px;font-weight:550;letter-spacing:-.04em;line-height:1.15;margin:8px 0 16px;outline:0;text-wrap:balance}
+.housePanel p{color:var(--sub);line-height:1.55}
+.panelClose{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.panelClose:hover{background:var(--wash)}
+.switch{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--wash);margin-bottom:16px}
+.switch button{flex:1;min-height:40px;padding:0 8px;border-radius:12px;font-size:14px;font-weight:550;text-align:center}
+body .switch button[aria-pressed=true]{background:var(--raised);box-shadow:0 1px 4px #17362d22}
+body dl.cost{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0;padding:16px 0;border-block:1px solid var(--line)}
+dl.cost>div{display:block;padding:0;border:0}
+dl.cost dt{font-size:13px}
+dl.cost dd{text-align:left;font-size:20px;font-weight:600;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:lining-nums}
+.sheetRefs{display:flex;flex-wrap:wrap;gap:4px 16px}
+.sheetRefs a{display:inline-flex;align-items:center;gap:4px;min-height:32px;font-weight:550;color:var(--accent)}
+.sheetRefs a:hover{text-decoration:underline;text-underline-offset:4px}
+.sheetRefs svg{width:14px;height:14px}
+.sheetRefs small{flex-basis:100%}
+.panelActions{display:grid;gap:8px;margin-top:20px}
+.panelActions .btn,.panelDone .btn{width:100%;min-height:48px;font-size:15px}
+.panelActions .copy{order:2}
+.panelDone{display:grid;gap:12px;margin-top:20px}
+body .panelDone .rowlink{padding:12px 16px;border:0;border-radius:14px;background:var(--wash)}
+.panelDone .rowlink b{font-variant-numeric:lining-nums}
+
+.divide{position:absolute;inset:0 var(--cover-right,0px) var(--cover-bottom,0px) 0;pointer-events:none;z-index:2}
+.divideLine{position:absolute;top:0;bottom:0;left:calc(var(--at)*100%);width:0;border-left:2px solid #fff}
+.divideLine i{position:absolute;top:50%;left:-25px;width:48px;height:48px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:var(--float)}
+.divideLine i:before{content:"";position:absolute;inset:0;background:var(--raised);clip-path:polygon(26% 50%,42% 34%,42% 66%,26% 50%,74% 50%,58% 34%,58% 66%,74% 50%)}
+.divideLine b{position:absolute;bottom:32px;white-space:nowrap;padding:8px 12px;border-radius:16px;background:var(--glass);color:var(--ink);font-size:13px;font-weight:600;line-height:16px}
+.divideLine b:first-child{right:12px}.divideLine b:last-child{left:12px}
+.divide input{position:absolute;left:0;width:100%;top:calc(50% - 32px);height:64px;margin:0;opacity:0;cursor:ew-resize;pointer-events:none}
+.divide input::-webkit-slider-thumb{-webkit-appearance:none;width:64px;height:64px;pointer-events:auto;cursor:ew-resize}
+.divide input::-moz-range-thumb{width:64px;height:64px;border:0;pointer-events:auto;cursor:ew-resize}
+.divide input{-webkit-appearance:none;appearance:none;background:none}
+.divide:has(input:focus-visible) .divideLine i{outline:3px solid var(--mark);outline-offset:3px}
+
+.houseTools{position:absolute;left:32px;bottom:32px;display:flex;padding:4px;border-radius:26px;background:var(--glass);box-shadow:var(--float);z-index:2}
+.houseTools button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.houseTools button:hover{background:var(--wash)}
+.houseTools svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* The client's page: the change stays in view while she answers */
+.clientHouse{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(400px,456px);height:100dvh;background:var(--paper)}
+.clientHouse>header{grid-column:1/-1;padding:0 32px;height:72px;border-bottom:1px solid var(--line)}
+body .clientHouse>header .wordmark{font-size:24px;font-weight:550}
+.clientStage{min-height:0}
+.clientStage .houseView{height:100%}
+body .clientPanel{width:auto;margin:0;padding:24px 32px 0;overflow:auto;border-left:1px solid var(--line);animation:none;outline:0}
+body .clientPanel h1{font-size:30px;font-weight:550;margin:8px 0 12px;text-wrap:balance}
+.clientPanel .mt-10{margin-top:0}
+.yes{position:sticky;bottom:0;margin:24px -32px 0;padding:16px 32px 24px;background:var(--raised);border-top:1px solid var(--line);z-index:3}
+body .yes :is(.confirm,.response){background:none;padding:0}
+body .yes>p{margin-bottom:12px}
+.yes[data-done]{position:static}
+.yes .response:focus,body .housePanel h2:focus{outline:0}
+body .yes .response details{margin-top:20px}
+body .clientPanel footer{padding-bottom:32px}
+
+/* Over the picture, not beside it */
+.full:has(.houseView[data-open]) .top .topLeft>a{background:var(--glass);border-radius:24px;padding:0 16px;box-shadow:var(--float)}
+.fullPage .divideLine{top:88px}
+.clientStage .switch{position:absolute;left:0;right:0;bottom:24px;width:336px;max-width:calc(100% - 32px);margin:0 auto;background:var(--glass);box-shadow:var(--float);z-index:3;border-radius:20px}
+body .clientStage .switch button[aria-pressed=true]{background:var(--accent);color:var(--raised);box-shadow:none}
+.clientStage .switch button{border-radius:16px}
+.clientStage .divideLine b{bottom:auto;top:16px}
+.clientStage .houseTools{bottom:auto;top:24px;left:24px}
+.clientPanel .mt-10{display:none}
+.housePanel p,.sheetRefs small,.clientPanel p{text-wrap:pretty}
+
+@media(max-width:1340px){
+ body .top{padding:0 24px;gap:8px}
+ body nav.places a{padding:0 12px}
+ nav.places a svg{display:none}
+ body .top .wordmark{font-size:0;gap:0}
+ .houseName{left:24px}.houseTools{left:24px;bottom:24px}.waitingCard,.housePanel{right:24px}.waitingCard{bottom:24px}
+}
+@media(max-width:860px){
+ body .top{grid-template-columns:minmax(0,1fr) auto;height:64px;padding:0 16px}
+ body nav.places{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;justify-content:space-between;border-radius:24px}
+ body nav.places a{flex:1;flex-direction:column;justify-content:center;gap:2px;height:52px;padding:0 4px;font-size:12px;position:relative;border-radius:20px}
+ nav.places a svg{display:block;width:18px;height:18px}
+ nav.places b{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;line-height:16px;font-size:11px;padding:0 4px;background:var(--mark);color:#17362d}
+ body .top .actions{gap:4px}
+ .studio:not(.full){padding-bottom:84px}
+ .fullPage .houseView{min-height:0}
+ .houseName{left:16px;top:72px}
+ body .houseName h1{font-size:28px}
+ body .houseName .houseStage{margin-top:8px;font-size:13px}
+ .waitingCard,.housePanel{left:8px;right:8px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom))}
+ .waitingCard{padding:16px 8px 8px}
+ .housePanel{top:auto;max-height:50dvh;padding:20px}
+ @keyframes panelIn{from{opacity:0;transform:translateY(16px)}}
+ .housePanel .panelActions,.housePanel .panelDone{margin-top:12px}
+ .houseTools{display:none}
+ .divideLine b{bottom:12px}
+ .fullPage .divideLine{top:64px}
+ body .top .pickTrigger{max-width:164px;padding:0 10px 0 14px}
+ body .top .actions .btn{width:44px;height:44px;padding:0;font-size:0;gap:0;border-radius:50%}
+ body .full .top .actions .icon{width:44px;height:44px}
+ .pin>span{height:34px;padding:0 12px;font-size:13px;gap:6px;bottom:20px}
+ .pin:before{height:18px}
+ .pin[data-state=agreed]>span{width:34px;padding:0;justify-content:center;font-size:0;gap:0}
+ .full:has(.houseView[data-open]) .top .topLeft>a{padding:0 9px}
+ .clientHouse{display:block;height:auto}
+ .clientHouse>header{height:60px;padding:0 16px}
+ .clientStage{position:sticky;top:0;height:38dvh;z-index:4}
+ .clientStage .switch{bottom:12px}
+ .clientStage .divideLine b{top:8px}
+ body .clientPanel h1{font-size:26px;margin-top:0}
+ .clientStage canvas{touch-action:pan-y}
+ body .clientPanel{padding:16px 16px 0;border:0;overflow:visible}
+ .yes{margin:20px -16px 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));z-index:5}
+}
+@media(prefers-reduced-motion:reduce){.houseView canvas{transition:none}.housePanel{animation:none}}

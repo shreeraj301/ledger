@@ -13,7 +13,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Ledger" },
       { name: "description", content: "A shared record of design decisions for architects and their clients." },
-      { name: "theme-color", content: "#f6f3ee" },
+      { name: "theme-color", content: "#f6f8f1" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },

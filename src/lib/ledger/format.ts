@@ -128,3 +128,6 @@ export function dotClass(status: string) {
       return "bg-ink";
   }
 }
+
+/** "About three extra weeks on the working drawings." becomes "About three weeks". */
+export const extraTime = (text: string) => text.replace(/ on the working drawings/, "").replace("extra ", "").replace(/\.$/, "");

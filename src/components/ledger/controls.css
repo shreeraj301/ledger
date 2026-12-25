@@ -1,15 +1,15 @@
 /* Ledger control surfaces */
-:root{--keyline:color-mix(in srgb,var(--ink) 45%,var(--paper));--edge:color-mix(in srgb,var(--red) 38%,var(--line));--halo:color-mix(in srgb,var(--red) 12%,transparent);--danger:#9d3022}
+:root{--keyline:color-mix(in srgb,var(--ink) 45%,var(--paper));--edge:color-mix(in srgb,var(--accent) 38%,var(--line));--halo:color-mix(in srgb,var(--accent) 12%,transparent);--danger:#9d3022}
 html.dark{--danger:#ff9d88}
-::selection{background:var(--tint);color:var(--red)}
+::selection{background:var(--tint);color:var(--accent)}
 *{scrollbar-width:thin;scrollbar-color:var(--keyline) transparent}
-input,textarea{caret-color:var(--red)}
+input,textarea{caret-color:var(--accent)}
 button,input:not([type=file]),textarea{appearance:none}
 input::-webkit-search-cancel-button,input::-webkit-search-decoration{display:none}
 input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none}
 body :is(button,a,.pickTrigger,summary,.control,.find,[role=option]){transition:background-color 120ms var(--ease),border-color 120ms,color 120ms,box-shadow 120ms,transform 80ms var(--ease),filter 120ms}
-body :is(button,a,summary,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--red);outline-offset:3px}
-body .find:focus-within,body .control:focus-visible,.pickTrigger[aria-expanded=true]{outline:none;border-color:var(--red);box-shadow:0 0 0 3px var(--halo)}
+body :is(button,a,summary,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body .find:focus-within,body .control:focus-visible,.pickTrigger[aria-expanded=true]{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--halo)}
 body .find input:focus-visible{outline:none}
 body :is(button,a.btn,summary):active:not(:disabled){transform:scale(.98);filter:brightness(.94)}
 body button:disabled{cursor:not-allowed;opacity:.52;transform:none;filter:none}
@@ -19,15 +19,15 @@ body button[aria-busy=true]{cursor:progress;opacity:.9}
 body .btn.success{color:var(--green);border-color:currentColor}
 body .btn.danger{background:var(--danger);color:var(--paper);border-color:transparent}
 body small[role=alert],body label:has([aria-invalid=true]) small{color:var(--danger);display:block;padding-top:4px}
-body .icon[aria-pressed=true],.btn[aria-expanded=true],.btn[aria-pressed=true]{background:var(--tint);color:var(--red)}
+body .icon[aria-pressed=true],.btn[aria-expanded=true],.btn[aria-pressed=true]{background:var(--tint);color:var(--accent)}
 body .pickTrigger>svg:last-child{transition:transform .16s var(--ease)}
 .pickTrigger[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
-body .pop [role=option][aria-selected=true]{color:var(--red);background:var(--tint);font-weight:600}
+body .pop [role=option][aria-selected=true]{color:var(--accent);background:var(--tint);font-weight:600}
 body .pop [role=option].pointed{box-shadow:inset 0 0 0 1px var(--edge)}
-body .pop [role=option]:active{background:var(--tint);box-shadow:inset 0 0 0 1px var(--red)}
+body .pop [role=option]:active{background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
 body .find .clearField{min-height:32px;width:32px;margin-right:-6px;color:var(--sub)}
 body .filters>.find{display:flex;flex:1 1 210px;flex-wrap:nowrap}
-.ledgerHint{position:fixed;inset:auto;z-index:1000;max-width:min(270px,92vw);pointer-events:none;margin:0;padding:6px 10px;border:0;border-radius:6px;background:var(--ink);color:var(--paper);font:500 12px/1.5 "Segoe UI",sans-serif;box-shadow:0 4px 16px #20160a20}
+.ledgerHint{position:fixed;inset:auto;z-index:1000;max-width:min(270px,92vw);pointer-events:none;margin:0;padding:6px 10px;border:0;border-radius:6px;background:var(--ink);color:var(--paper);font:500 12px/1.5 var(--face);box-shadow:0 4px 16px #20160a20}
 .ledgerMessage .inside{display:grid;gap:16px}
 .ledgerMessage .actions{justify-content:flex-end}
 body summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
@@ -36,28 +36,28 @@ body summary::before{content:"";width:7px;height:7px;border:solid currentColor;b
 details[open]>summary::before{transform:rotate(45deg)}
 body input:is([type=checkbox],[type=radio]){display:inline-grid;place-items:center;margin:0;vertical-align:middle;flex:none;width:19px;height:19px;border-radius:5px;background:var(--raised);border:1.25px solid var(--keyline);transition:background .15s,border-color .15s;cursor:pointer}
 body input[type=radio]{border-radius:50%}
-body input:is([type=checkbox],[type=radio]):checked{background:var(--red);border-color:var(--red)}
+body input:is([type=checkbox],[type=radio]):checked{background:var(--accent);border-color:var(--accent)}
 body input:is([type=checkbox],[type=radio])::before{content:"";width:5px;height:10px;border:solid var(--paper);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .15s var(--ease)}
 body input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
 body input[type=radio]::before{width:8px;height:8px;border-radius:50%;background:var(--paper);border:0}
 body input[type=radio]:checked::before{transform:scale(1)}
-body input[type=range]{height:44px;margin:0;cursor:pointer;background:linear-gradient(to right,var(--red) var(--level),var(--line) var(--level)) center / 100% 4px no-repeat;border:0;padding:0}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--raised);border:2px solid var(--red);box-shadow:0 1px 4px #18151129;transition:box-shadow .12s}
-input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--raised);border:2px solid var(--red);border-radius:50%}
+body input[type=range]{height:44px;margin:0;cursor:pointer;background:linear-gradient(to right,var(--accent) var(--level),var(--line) var(--level)) center / 100% 4px no-repeat;border:0;padding:0}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--raised);border:2px solid var(--accent);box-shadow:0 1px 4px #18151129;transition:box-shadow .12s}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--raised);border:2px solid var(--accent);border-radius:50%}
 input[type=range]:is(:hover,:active)::-webkit-slider-thumb{box-shadow:0 0 0 5px var(--halo)}
 .level{display:block;width:100%}
 body .batchFiles{min-height:136px}
 .dropFile:has(input:disabled){opacity:.65;cursor:progress}
 body progress{appearance:none;display:block;border:none;background:var(--line);width:144px;height:4px;border-radius:4px;overflow:hidden}
 progress::-webkit-progress-bar{background:transparent}
-progress:indeterminate{background:linear-gradient(90deg,var(--line) 30%,var(--red),var(--line) 70%) 0 0/240% 100%;animation:scan31 1s linear infinite}
+progress:indeterminate{background:linear-gradient(90deg,var(--line) 30%,var(--accent),var(--line) 70%) 0 0/240% 100%;animation:scan31 1s linear infinite}
 @keyframes scan31{to{background-position:175% 0}}
 .ledgerDate{display:grid;gap:8px;min-width:0;font-weight:500;font-size:14px}
 .ledgerDate .dates{justify-content:flex-start;font-size:15px;min-height:44px;gap:12px;font-weight:400}
-.ledgerDate .dates svg{color:var(--red);width:18px;height:18px}
+.ledgerDate .dates svg{color:var(--accent);width:18px;height:18px}
 dialog.datePanel{width:min(384px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;animation-duration:.18s}
 .dateInner{padding:16px 20px 12px;display:grid;gap:12px;font-size:14px;font-weight:400}
-.datePanel .dateInner h2{font:500 14px/1.4 "Segoe UI",sans-serif;letter-spacing:0;color:var(--sub)}
+.datePanel .dateInner h2{font:500 14px/1.4 var(--face);letter-spacing:0;color:var(--sub)}
 .datePanel .dateHead{display:grid;align-items:center;grid-template-columns:40px 1fr 84px 40px;gap:4px;padding-block:8px;border-block:1px solid var(--line)}
 .dateHead .icon,.dateInner .icon{width:40px;min-height:40px}
 .datePanel .dateHead .pickTrigger{min-height:40px;padding:0 6px;justify-content:center;gap:6px;background:transparent;box-shadow:none;border:0;font-size:16px;font-weight:600}
@@ -67,10 +67,10 @@ dialog.datePanel{width:min(384px,calc(100vw - 24px));max-height:calc(100dvh - 24
 .weekRow{font-size:12px;font-weight:500;color:var(--sub);padding-top:4px}
 .dayGrid{row-gap:2px;animation:days31 .18s var(--ease)}
 @keyframes days31{from{opacity:.45;transform:translateY(3px)}}
-.datePanel .dayGrid button{font:500 14px/1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;display:grid;place-items:center;width:min(100%,44px);height:44px;border-radius:10px;text-align:center;position:relative}
+.datePanel .dayGrid button{font:500 14px/1 var(--face);font-variant-numeric:lining-nums;display:grid;place-items:center;width:min(100%,44px);height:44px;border-radius:10px;text-align:center;position:relative}
 .datePanel .dayGrid button:disabled{opacity:.36;background:transparent}
-.datePanel .dayGrid button[aria-current=date]{box-shadow:inset 0 0 0 1px var(--red);color:var(--red)}
-.datePanel .dayGrid button[aria-pressed=true]{background:var(--red);color:var(--paper)}
+.datePanel .dayGrid button[aria-current=date]{box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+.datePanel .dayGrid button[aria-pressed=true]{background:var(--accent);color:var(--paper)}
 .datePanel .dayGrid button:focus-visible{outline-offset:0}
 .dateType{display:flex;gap:8px}
 .dateType .control{min-width:0;font-size:14px}
@@ -81,10 +81,10 @@ dialog.datePanel{width:min(384px,calc(100vw - 24px));max-height:calc(100dvh - 24
 @media(hover:hover){
  body :is(.btn,.pickTrigger,.control,.find):not(:disabled):hover{border-color:var(--edge)}
  body .btn:is(.primary,.danger):hover:not(:disabled){filter:brightness(.92);box-shadow:0 2px 5px #1a0f0814}
- body :is(.more,summary,.icon,.clearField,.quick):hover:not(:disabled){color:var(--red)}
- body .segmented button[aria-pressed=false]:hover,.datePanel .dateHead .pickTrigger:hover,.datePanel .dayGrid button:not(:disabled,[aria-pressed=true]):hover{background:var(--tint);color:var(--red)}
- body input:is([type=checkbox],[type=radio]):hover{box-shadow:0 0 0 4px var(--halo);border-color:var(--red)}
- body button:where(:not(.btn,.icon,.pickTrigger,[aria-pressed=true])):hover:not(:disabled){color:var(--red)}
+ body :is(.more,summary,.icon,.clearField,.quick):hover:not(:disabled){color:var(--accent)}
+ body .segmented button[aria-pressed=false]:hover,.datePanel .dateHead .pickTrigger:hover,.datePanel .dayGrid button:not(:disabled,[aria-pressed=true]):hover{background:var(--tint);color:var(--accent)}
+ body input:is([type=checkbox],[type=radio]):hover{box-shadow:0 0 0 4px var(--halo);border-color:var(--accent)}
+ body button:where(:not(.btn,.icon,.pickTrigger,[aria-pressed=true])):hover:not(:disabled){color:var(--accent)}
 }
 @media(max-width:680px){
  .filters .ledgerDate{grid-column:1/-1}

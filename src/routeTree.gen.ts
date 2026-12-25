@@ -19,6 +19,7 @@ import { Route as HistoryRouteImport } from './routes/history'
 import { Route as MaterialsRouteImport } from './routes/materials'
 import { Route as MeetingRouteImport } from './routes/meeting'
 import { Route as OverviewRouteImport } from './routes/overview'
+import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -78,6 +79,11 @@ const OverviewRoute = OverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewsRoute = ReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/materials': typeof MaterialsRoute
   '/meeting': typeof MeetingRoute
   '/overview': typeof OverviewRoute
+  '/projects': typeof ProjectsRoute
   '/reviews': typeof ReviewsRoute
   '/rooms': typeof RoomsRoute
   '/sign-in': typeof SignInRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/materials': typeof MaterialsRoute
   '/meeting': typeof MeetingRoute
   '/overview': typeof OverviewRoute
+  '/projects': typeof ProjectsRoute
   '/reviews': typeof ReviewsRoute
   '/rooms': typeof RoomsRoute
   '/sign-in': typeof SignInRoute
@@ -170,6 +178,7 @@ export interface FileRoutesById {
   '/materials': typeof MaterialsRoute
   '/meeting': typeof MeetingRoute
   '/overview': typeof OverviewRoute
+  '/projects': typeof ProjectsRoute
   '/reviews': typeof ReviewsRoute
   '/rooms': typeof RoomsRoute
   '/sign-in': typeof SignInRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/materials'
     | '/meeting'
     | '/overview'
+    | '/projects'
     | '/reviews'
     | '/rooms'
     | '/sign-in'
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/materials'
     | '/meeting'
     | '/overview'
+    | '/projects'
     | '/reviews'
     | '/rooms'
     | '/sign-in'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/materials'
     | '/meeting'
     | '/overview'
+    | '/projects'
     | '/reviews'
     | '/rooms'
     | '/sign-in'
@@ -252,6 +264,7 @@ export interface RootRouteChildren {
   MaterialsRoute: typeof MaterialsRoute
   MeetingRoute: typeof MeetingRoute
   OverviewRoute: typeof OverviewRoute
+  ProjectsRoute: typeof ProjectsRoute
   ReviewsRoute: typeof ReviewsRoute
   RoomsRoute: typeof RoomsRoute
   SignInRoute: typeof SignInRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/overview'
       preLoaderRoute: typeof OverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reviews': {
@@ -415,6 +435,7 @@ const rootRouteChildren: RootRouteChildren = {
   MaterialsRoute: MaterialsRoute,
   MeetingRoute: MeetingRoute,
   OverviewRoute: OverviewRoute,
+  ProjectsRoute: ProjectsRoute,
   ReviewsRoute: ReviewsRoute,
   RoomsRoute: RoomsRoute,
   SignInRoute: SignInRoute,

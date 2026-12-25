@@ -124,7 +124,7 @@ body .line5 summary,
   cursor: pointer;
 }
 body .stack5 .line5 a:hover {
-  color: var(--red);
+  color: var(--accent);
 }
 body .stack5 .actions {
   flex-wrap: wrap;
@@ -143,7 +143,7 @@ body .stack5 :is(.between, .rowlink) {
 }
 body .note5 {
   padding: 12px 16px;
-  border-left: 2px solid var(--red);
+  border-left: 2px solid var(--accent);
   background: var(--side);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -155,7 +155,7 @@ body .frame5 {
 }
 body .frame5 i {
   position: absolute;
-  background: #f54e001c;
+  background: color-mix(in srgb,var(--accent) 11%,transparent);
   border: 2px solid #db4700;
   border-radius: 4px;
 }
@@ -175,7 +175,7 @@ body .mini5 button {
   font-size: 13px;
 }
 body .mini5 button[aria-pressed="true"] {
-  box-shadow: 0 0 0 1px var(--red);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 body .mini5 :is(.sw5, img.photo) {
   display: block;
@@ -228,8 +228,7 @@ body .palette5 b {
   color: var(--ink);
   border-radius: 4px;
   font:
-    12px "JetBrains Mono",
-    monospace;
+    12px var(--face);
 }
 body .tile5 {
   padding: 4px;
@@ -260,7 +259,7 @@ body .matrow5 > button {
   text-align: left;
 }
 body .matrow5 > button:hover {
-  color: var(--red);
+  color: var(--accent);
 }
 body :is(.matrow5, .stack5) input[type="range"] {
   appearance: none;
@@ -282,14 +281,14 @@ body .stack5 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   height: 16px;
   width: 16px;
-  background: var(--red);
+  background: var(--accent);
   margin-top: -6px;
   border-radius: 100%;
   border: 2px solid var(--raised);
   box-shadow: 0 0 0 1px var(--fine);
 }
 body .stack5 input[type="range"]::-moz-range-thumb {
-  background: var(--red);
+  background: var(--accent);
   border-color: var(--raised);
 }
 body .live5 {
@@ -353,9 +352,8 @@ body .paper5 h2 {
 }
 body .paper5 small {
   font:
-    11px "JetBrains Mono",
-    monospace;
-  color: #a43800;
+    11px var(--face);
+  color: #1f5a43;
 }
 body .paper5 p {
   color: #48473f;
@@ -498,7 +496,7 @@ body .stack5 .btn svg {
 }
 body .stack5 button:focus-visible,
 body .rail5 button:focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 @media (max-width: 680px) {

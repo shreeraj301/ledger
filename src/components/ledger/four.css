@@ -6,7 +6,7 @@ html:root:not(.dark) {
   --ink: #26251e;
   --line: #deded7;
   --sub: #625f56;
-  --red: #c33f00;
+  --accent: #c33f00;
   --tint: #fcece4;
   --orange: #f54e00;
   --fine: #d7d6ce;
@@ -19,7 +19,7 @@ html.dark {
   --line: #383833;
   --sub: #b9b8af;
   --ink: #f5f4eb;
-  --red: #ff9060;
+  --accent: #ff9060;
   --orange: #ff702e;
   --tint: #462b1d;
   --fine: #47463e;
@@ -27,7 +27,7 @@ html.dark {
 body,
 body
   :is(.wordmark, h1, h2, h3, .amount, .dueBox strong, .pop, .btn, .ledgerHint, .datePanel button) {
-  font-family: "Inter Variable", Arial, sans-serif;
+  font-family: var(--face);
 }
 body {
   letter-spacing: -0.014em;
@@ -56,7 +56,7 @@ body .btn {
   gap: 8px;
 }
 body .btn.primary {
-  background: var(--red);
+  background: var(--accent);
   color: var(--raised);
   border-color: transparent;
 }
@@ -70,7 +70,7 @@ body .btn:not(.primary):not(.danger) {
 }
 body code,
 kbd {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--face);
   font-weight: 400;
 }
 body .icon svg,
@@ -139,7 +139,7 @@ dialog nav a[aria-current="page"] {
 }
 .rail nav a[aria-current="page"] svg,
 .rail nav a:hover svg {
-  color: var(--red);
+  color: var(--accent);
 }
 .navItem svg {
   width: 17px;
@@ -343,7 +343,7 @@ body .project4:active:enabled {
   transform: scale(0.994);
 }
 body .project4:hover h2 {
-  color: var(--red);
+  color: var(--accent);
 }
 .caption4 {
   margin-top: 14px;
@@ -402,7 +402,7 @@ body .project4:hover h2 {
   border: 1px solid var(--line);
 }
 .folio4 article > .actions .icon[aria-pressed="true"] {
-  color: var(--red);
+  color: var(--accent);
 }
 .folio4.List {
   display: block;
@@ -473,13 +473,13 @@ body .editable.hero:after {
   height: 16px;
 }
 .photoJump:hover {
-  color: var(--red);
+  color: var(--accent);
 }
 body .stages button {
   font-size: 13px;
 }
 body .stages .node {
-  font-family: Inter, sans-serif;
+  font-family: var(--face);
 }
 body .summary,
 body .sheet,
@@ -553,7 +553,7 @@ body .dueBox,
 }
 .split4:hover,
 .split4:focus-visible {
-  background: var(--red);
+  background: var(--accent);
 }
 .sheetIndex,
 .inspector4 {
@@ -598,7 +598,7 @@ body .dueBox,
 }
 .sheetLinks button[aria-pressed="true"] {
   background: var(--tint);
-  color: var(--red);
+  color: var(--accent);
 }
 .sheetLinks button:hover,
 .revision4:hover {
@@ -679,13 +679,13 @@ body .paper4 .sheet {
   display: grid;
   place-items: center;
   color: white;
-  background: #bf4207;
+  background: #1f5a43;
   border: 2px solid white;
   border-radius: 50%;
   width: 32px;
   height: 32px;
   margin: -16px;
-  box-shadow: 0 0 0 5px #d458142b;
+  box-shadow: 0 0 0 5px color-mix(in srgb,var(--accent) 17%,transparent);
 }
 .cam4 svg {
   width: 15px;
@@ -701,7 +701,7 @@ body .paper4 .sheet {
 }
 body .cam4:hover:enabled {
   color: white;
-  box-shadow: 0 0 0 9px #d458142b;
+  box-shadow: 0 0 0 9px color-mix(in srgb,var(--accent) 17%,transparent);
 }
 .canvasFoot {
   border-top: 1px solid var(--line);
@@ -774,7 +774,7 @@ body .cam4:hover:enabled {
 }
 .revision4[aria-pressed="true"],
 .record4:hover {
-  color: var(--red);
+  color: var(--accent);
 }
 .revision4 small {
   font-size: 11px;
@@ -1038,8 +1038,7 @@ body .cam4:hover:enabled {
   color: var(--sub);
   border-radius: 8px;
   font:
-    12px "JetBrains Mono",
-    monospace;
+    12px var(--face);
 }
 .request .stamp4 svg {
   width: 20px;

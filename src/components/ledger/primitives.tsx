@@ -215,7 +215,7 @@ export function CopyLink({ requestId }: { requestId: string }) {
             setState("shown");
           }
         }}
-        aria-label={state==="copied"?"Link copied":"Copy link"} className={secondaryClass}
+        className={secondaryClass}
       >
         {state === "copied" ? <><Check/> Copied</> : <><Link2/> Copy local link</>}
       </button>

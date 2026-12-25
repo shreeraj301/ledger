@@ -415,6 +415,10 @@ export const useLedger = create<LedgerState>()(
         const old=saved as LedgerData;
         const missing=SEED.projects.filter(p=>["shah","fernandes"].includes(p.id)&&!old.projects.some(x=>x.id===p.id));
         const append=<T extends {projectId:string}>(a:T[],b:T[])=>[...a,...b.filter(x=>missing.some(p=>p.id===x.projectId))];
+        // The sample house can be redrawn between visits. What was decided stays.
+        const redraw=<T extends {id:string;image?:string}>(a:T[],b:T[])=>a.map(x=>{const now=x.id.includes("-m-")&&b.find(y=>y.id===x.id);return now&&now.image?{...x,image:now.image}:x});
+        old.requests=redraw(old.requests,SEED.requests);old.decisions=redraw(old.decisions,SEED.decisions);
+        old.drawings=old.drawings.map(d=>{const now=d.projectId==="mehta"&&SEED.drawings.find(x=>x.id===d.id);return now?{...d,versions:d.versions.map(v=>{const y=now.versions.find(z=>z.id===v.id);return y&&!v.file?{...v,image:y.image,note:y.note}:v})}:d});
         return {...current,...old,projects:[...old.projects.map(p=>({...p,firm:"Made by Shreeraj Inc."})),...missing],phases:append(old.phases,SEED.phases),drawings:[...old.drawings,...SEED.drawings.filter(d=>!old.drawings.some(x=>x.projectId===d.projectId&&(d.id===x.id||d.sheet===x.sheet))&&(missing.some(p=>p.id===d.projectId)||old.projects.some(p=>p.id===d.projectId)))],decisions:append(old.decisions,SEED.decisions),requests:append(old.requests,SEED.requests),invoices:append(old.invoices,SEED.invoices)}
       },
       partialize: (state) => ({

@@ -394,7 +394,7 @@ export function Workspace({ drawings, hash }: { drawings: Drawing[]; hash: strin
           >
             <Minus />
           </button>
-          <button aria-label="Fit to view" onClick={() => zoomBy(1)}>
+          <button aria-label={Math.round(zoom * 100) + "%, fit to view"} onClick={() => zoomBy(1)}>
             {Math.round(zoom * 100)}%
           </button>
           <button

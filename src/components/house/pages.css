@@ -1,0 +1,90 @@
+/* One measure, one type scale and one set of corners for the pages around the house. Loaded last. */
+html:root{--r-s:10px;--r-m:14px;--r-l:20px}
+body{font-size:15px;letter-spacing:-.01em;font-variant-numeric:lining-nums}
+body h1{font-size:32px;font-weight:560;letter-spacing:-.035em;line-height:1.15}
+body h2{font-size:22px;font-weight:560;letter-spacing:-.028em;line-height:1.25}
+body h3{font-size:17px;font-weight:560;letter-spacing:-.018em}
+body .stack5 h2{font-size:22px;letter-spacing:-.028em;line-height:1.25}
+body :is(.eyebrow,.railLabel,.kicker){text-transform:none;letter-spacing:-.005em;font-size:13px;font-weight:500;color:var(--sub)}
+body .status{font-size:13px}
+.studio{--gutter:32px}
+body .bound{width:min(1240px,100%)}
+body .page{padding-block:40px 96px}
+body .heading{margin:0 0 24px;min-height:44px}
+body .btn{min-height:44px;padding:0 16px;font-weight:550}
+body .top .actions .btn{min-height:40px}
+body :is(.control,.find,.filters input,.filters select,.pickTrigger){border-radius:var(--r-m)}
+body .top .pickTrigger{border-radius:20px}
+body .note5{border:0;border-radius:var(--r-m);background:var(--wash);padding:16px}
+body .rail5 button[aria-pressed=true]{box-shadow:none;font-weight:560}
+body .rail5 button{border-radius:var(--r-m)}
+body .panel5{border-radius:var(--r-l)}
+
+/* Decisions: what happened, then the way into the record */
+#decision-list{border-color:var(--line)}
+#decision-list>li{border-color:var(--line)!important}
+body .record{padding:24px 0;gap:24px;align-items:flex-start}
+body .record img.photo{width:120px;height:88px;border-radius:var(--r-m)}
+body .record h2{font-size:18px;font-weight:560;margin:6px 0 4px}
+body .record p.text-body{max-width:68ch;font-size:15px}
+body .record p.text-muted{margin-top:8px}
+body .record .more{min-height:32px;margin-top:4px;color:var(--accent);font-weight:550}
+
+/* Fees */
+body .totals{background:var(--raised);border-radius:var(--r-l);padding:24px 32px;box-shadow:0 0 0 1px var(--line);margin-bottom:24px}
+body .totals>div+div{padding-left:32px}
+body .totals .amount{font-size:32px;font-weight:560;letter-spacing:-.035em;margin-top:4px}
+body .invoice{padding:24px 0}
+body .invoice h3{font-size:18px}
+body .invoice strong{font-size:20px;font-weight:560;letter-spacing:-.025em}
+body .invoice .rowlink{border-radius:var(--r-m);background:var(--wash);max-width:none}
+
+/* The client's list of everything: the picture, then the words under it */
+body .client .hero{display:block;min-height:0;padding:0;margin:0 0 24px;background:none;color:var(--ink);border-radius:0;overflow:visible}
+body .client .hero:after{content:none}
+body .client .hero img{position:static;display:block;height:clamp(180px,34vw,280px);border-radius:var(--r-l);object-position:50% var(--crop,50%)}
+body .client .hero>div{padding-top:16px}
+body .client .hero h1{margin:2px 0 0;font-size:32px}
+body .client .request :is(img,.fallback){width:104px;height:78px;border-radius:var(--r-m)}
+
+/* Projects */
+body .folioPhoto,body .folioPhoto img{border-radius:var(--r-l)}
+
+@media(max-width:860px){
+ .studio{--gutter:16px}
+ body h1{font-size:28px}
+ body .page{padding-block:24px 32px}
+ body .record{gap:16px}
+ body .record img.photo{width:80px;height:64px;border-radius:var(--r-s)}
+ body .totals{grid-template-columns:1fr;padding:8px 20px}
+ body .totals>div,body .totals>div+div{padding:12px 0;display:flex;justify-content:space-between;align-items:baseline}
+ body .totals>div+div{border-left:0;border-top:1px solid var(--line)}
+ body .heading h1,body .deskHead h1{font-size:28px}
+ body nav.places{background:var(--raised)}
+ body .cam4{width:24px;height:24px;margin:-12px;box-shadow:none}
+ body .totals .amount{font-size:24px;margin:0}
+}
+
+/* Meera's page */
+body .clientPanel h1{font-size:28px;font-weight:560;letter-spacing:-.035em;margin:0 0 12px}
+body .clientPanel .prompt{font-size:16px;line-height:1.55}
+body dl.facts{margin:20px 0 0;border-top:1px solid var(--line)}
+body dl.facts>div{display:grid;grid-template-columns:152px 1fr;gap:16px;padding:12px 0;align-items:baseline;border-bottom:1px solid var(--line)}
+body dl.facts :is(dt,dd){font-size:14px;line-height:1.5;text-align:left}
+body dl.facts dt{color:var(--sub)}
+body dl.facts dd{font-weight:500}
+body dl.cost dd{line-height:1.2;font-size:22px;font-weight:560;text-wrap:balance}
+body .yes dl.cost{margin:0;padding:0;border:0}
+body .yes .onlyIf{font-size:14px;color:var(--sub);margin:8px 0 16px}
+body .noPhoto{display:grid;place-items:center;flex:none;width:120px;height:88px;border-radius:var(--r-m);background:var(--wash);color:var(--sub)}
+body .noPhoto svg{width:22px;height:22px}
+@media(max-width:860px){
+ body .noPhoto{width:80px;height:64px;border-radius:var(--r-s)}
+ body .clientPanel h1{font-size:24px}
+ body dl.facts>div{grid-template-columns:140px 1fr}
+ body .yes dl.cost dd{font-size:20px}
+}
+
+body .housePanel{background:var(--raised)}
+body .housePanel dl.cost{grid-template-columns:auto 1fr;gap:16px 40px}
+body .housePanel dl.cost dd{font-size:19px;text-wrap:nowrap}

@@ -46,7 +46,7 @@ export async function savePages(p: Project, pages: Page[], zip = false) {
     canvas.height = Math.ceil(7 * size);
     const ctx = canvas.getContext("2d")!;
     ctx.font = (heavy ? "bold " : "") + size * 4 + "px Arial";
-    ctx.fillStyle = head ? "#b23f00" : "#292822";
+    ctx.fillStyle = head ? "#1f5a43" : "#17362d";
     ctx.fillText(text, 0, 5 * size, 2040);
     extra.push(
       pdf.embedPng(canvas.toDataURL()).then((img: any) => {

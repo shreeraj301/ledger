@@ -43,7 +43,7 @@ export function TimelinePage(){
  {waiting.length===0&&changes.length>0&&<p className="empty">No requests waiting on the client.</p>}
  {waiting.map(r=><div className="request" key={r.id}>
  <Link to="/approve/$requestId" params={{requestId:r.id}}>
- {r.projectId==="mehta"&&r.kind==="drawing"?<span className="stamp4"><FileText/>{drawings.find(d=>d.id===r.drawingId)?.sheet}</span>:r.image?<Photo src={r.id==="req-m-puja"?"/photos/mehta-opening.jpg":r.image} alt=""/>:<span className="fallback"><FileText/></span>}
+ {r.projectId==="mehta"&&r.kind==="drawing"?<span className="stamp4"><FileText/>{drawings.find(d=>d.id===r.drawingId)?.sheet}</span>:r.image?<Photo src={r.image} alt=""/>:<span className="fallback"><FileText/></span>}
  <div><small className="kicker">{kindLabel(r.kind)} · {formatDay(r.createdAt)}</small><h3>{r.title}</h3>
  <small>{r.feeImpact?inr(r.feeImpact)+" additional fee":phases.find(p=>p.id===r.phaseId)?.name}</small></div></Link>
  <CopyLink requestId={r.id}/></div>)}

@@ -48,7 +48,7 @@ export function studyRoom(K) {
   chair(K, 6.0, -6.28, 0); person(K, 6.0, 0.06, -6.28, 0, { pose: "sit", shirt: 0xf0f0e4, legs: 0x274c5e });
   // reading corner: armchair, stool, floor lamp
   K.at(4.6, 0, -4.5, 1.9, () => { K.box(0, 0.12, 0, 0.78, 0.28, 0.74, 0xd8653e, { soft: 1 }); K.box(0, 0.36, 0.04, 0.6, 0.15, 0.62, 0xe88257, { soft: 1 }); K.box(0, 0.3, -0.32, 0.78, 0.62, 0.17, 0xd8653e, { soft: 1, rx: -0.12 }); for (const a of [-0.37, 0.37]) K.box(a, 0.2, 0.03, 0.13, 0.42, 0.7, 0xd8653e, { soft: 1 }); K.box(0.05, 0.5, -0.17, 0.34, 0.3, 0.11, CREAM, { soft: 1, rx: -0.25 }); for (const a of [-0.3, 0.3]) for (const b of [-0.28, 0.28]) K.cyl(a, 0.03, b, 0.025, 0.12, DARKWOOD); });
-  K.cyl(5.3, 0.4, -3.72, 0.24, 0.035, TEAK); K.cyl(5.3, 0.03, -3.72, 0.03, 0.38, DARKWOOD); K.cyl(5.3, 0.03, -3.72, 0.15, 0.03, DARKWOOD); K.box(5.28, 0.435, -3.72, 0.2, 0.03, 0.15, 0x274c5e, { ry: 0.4 }); K.cyl(5.42, 0.435, -3.67, 0.035, 0.07, CREAM);
+  K.cyl(4.42, 0.4, -5.35, 0.24, 0.035, TEAK); K.cyl(4.42, 0.03, -5.35, 0.03, 0.38, DARKWOOD); K.cyl(4.42, 0.03, -5.35, 0.15, 0.03, DARKWOOD); K.box(4.4, 0.435, -5.35, 0.2, 0.03, 0.15, 0x274c5e, { ry: 0.4 }); K.cyl(4.54, 0.435, -5.3, 0.035, 0.07, CREAM);
   // drawings rolled in a basket, plants, frames, a clock, the pendant
   K.turn(7.35, 0.03, -6.75, [[0.14, 0], [0.18, 0.2], [0.19, 0.38], [0.17, 0.38], [0.15, 0.05]], 0xc99755); for (let i = 0; i < 6; i++) K.beam([7.35 + K.r(-0.07, 0.07), 0.08, -6.75 + K.r(-0.07, 0.07)], [7.35 + K.r(-0.16, 0.16), K.r(0.7, 0.9), -6.75 + K.r(-0.16, 0.16)], 0.05, K.pick([0xffffff, 0xeef3ea, 0xcfe0ea]), { round: 1 });
   plant(K, 4.3, -6.85, 2, 0.95); plant(K, 7.3, -3.2, 2, 0.6); 

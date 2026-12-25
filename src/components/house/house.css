@@ -118,6 +118,10 @@ body .panelDone .rowlink{padding:12px 16px;border:0;border-radius:14px;backgroun
 .divide input{-webkit-appearance:none;appearance:none;background:none}
 .divide:has(input:focus-visible) .divideLine i{outline:3px solid var(--mark);outline-offset:3px}
 
+.houseLevels{position:absolute;left:32px;bottom:96px;display:grid;padding:4px;border-radius:24px;background:var(--glass);box-shadow:var(--float);z-index:2}
+.houseLevels button{height:44px;padding:0 20px;border-radius:20px;font-size:14px;font-weight:550;text-align:left;transition:background-color .16s,color .16s}
+.houseLevels button:hover{background:var(--wash)}
+body .houseLevels button[aria-pressed=true]{background:var(--accent);color:var(--raised)}
 .houseTools{position:absolute;left:32px;bottom:32px;display:flex;padding:4px;border-radius:26px;background:var(--glass);box-shadow:var(--float);z-index:2}
 .houseTools button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .houseTools button:hover{background:var(--wash)}
@@ -156,7 +160,7 @@ body .clientStage .switch button[aria-pressed=true]{background:var(--accent);col
  body nav.places a{padding:0 12px}
  nav.places a svg{display:none}
  body .top .wordmark{font-size:0;gap:0}
- .houseName{left:24px}.houseTools{left:24px;bottom:24px}.waitingCard,.housePanel{right:24px}.waitingCard{bottom:24px}
+ .houseName{left:24px}.houseTools{left:24px;bottom:24px}.houseLevels{left:24px;bottom:88px}.waitingCard,.housePanel{right:24px}.waitingCard{bottom:24px}
 }
 @media(max-width:860px){
  body .top{grid-template-columns:minmax(0,1fr) auto;height:64px;padding:0 16px}
@@ -176,6 +180,8 @@ body .clientStage .switch button[aria-pressed=true]{background:var(--accent);col
  @keyframes panelIn{from{opacity:0;transform:translateY(16px)}}
  .housePanel .panelActions,.housePanel .panelDone{margin-top:12px}
  .houseTools{display:none}
+ .houseLevels{left:16px;right:16px;top:172px;bottom:auto;grid-auto-flow:column;grid-auto-columns:1fr;box-shadow:none;border:1px solid var(--line)}
+ .houseLevels button{padding:0 4px;text-align:center;font-size:13px}
  .divideLine b{bottom:12px}
  .fullPage .divideLine{top:64px}
  body .top .pickTrigger{max-width:164px;padding:0 10px 0 14px}

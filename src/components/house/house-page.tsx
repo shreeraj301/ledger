@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
 import { PLACES, hasHouse, placeOf, type PlaceId } from "@/lib/house/places";
-import type { Show } from "@/lib/house/engine";
+import type { Level, Show } from "@/lib/house/engine";
 import type { ApprovalRequest } from "@/lib/ledger/types";
 import { extraTime, firstName, formatDay, inr } from "@/lib/ledger/format";
 import { useProjectData } from "@/lib/ledger/use-project";
@@ -41,6 +41,7 @@ function HousePage() {
   function open(next: PlaceId | null) {
     const from = place;
     const target = placed.find((r) => placeOf(r) === next);
+    pick(2);
     setPlace(next);
     setShow(target?.status === "approved" ? "next" : "both");
     if (next) requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
@@ -52,14 +53,21 @@ function HousePage() {
       );
   }
 
-  // The whole house first, then the roof lifts off once by itself.
-  const [closed, setClosed] = useState(
-    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  // The whole house first. Then it opens once by itself: the roof, a look at the first floor, the ground floor.
+  const [level, setLevel] = useState<Level>(() =>
+    matchMedia("(prefers-reduced-motion: reduce)").matches ? 2 : 0,
   );
+  const opening = useRef(level === 0);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setClosed(false), 1900);
+    if (!ready || !opening.current || level === 2) return;
+    const t = setTimeout(() => setLevel(level === 0 ? 1 : 2), level === 0 ? 1300 : 2500);
     return () => clearTimeout(t);
-  }, []);
+  }, [level, ready]);
+  function pick(next: Level) {
+    opening.current = false;
+    setLevel(next);
+  }
 
   useEffect(() => {
     if (!place) return;
@@ -94,7 +102,9 @@ function HousePage() {
         show={show}
         markers={markers}
         settled={settled}
-        closed={closed && !place}
+        level={level}
+        onLevel={pick}
+        onReady={() => setReady(true)}
         onOpen={open}
         panel=".housePanel, .waitingCard"
       >

@@ -44,7 +44,7 @@ export const PLACES: Record<PlaceId, Place> = {
   },
   kitchen: {
     id: "kitchen",
-    at: [-6.2, 1.9, -5.35],
+    at: [-6.1, 1.9, -4.9],
     room: [-8.7, -7.2, -3.9, -2.9],
     view: { x: -6.2, z: -5.05, az: -0.66, el: 0.62, w: 8.4, y: 1 },
     walls: [5],

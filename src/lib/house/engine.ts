@@ -1,13 +1,22 @@
 import * as T from "three";
-import { FACES, house as build } from "./house.js";
+import { FACES, FACES_UP, house as build } from "./house.js";
 import { kit } from "./kit.js";
 import { PLACES, placeAt, type PlaceId } from "./places";
 
 type View = { az: number; el: number; x: number; y: number; z: number; w: number };
 export type Show = "now" | "both" | "next";
+/** What has been lifted away: nothing, the roof, or the roof and the first floor. */
+export type Level = 0 | 1 | 2;
 
 const HOME: View = { az: -0.66, el: 0.6, x: 0.1, y: 1.1, z: 0.6, w: 35 };
+/** With the roof on, the house is taller than the ground floor alone. */
+const WHOLE = { x: 0.3, y: 2.3, z: 0.4, w: 38 };
+/** Closer, on the storey over the bedrooms. */
+const UPSTAIRS = { x: 3.1, y: 3.2, z: -0.5, w: 24.5 };
+/** Top of the first floor, where its walls sink to. */
+const FLOOR = 3.42;
 const FACING = FACES as Record<string, number[]>;
+const FACING_UP = FACES_UP as Record<string, number[]>;
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
 export interface House {
@@ -15,8 +24,8 @@ export interface House {
   show(state: Show): void;
   /** Places whose change was agreed. They show what was agreed until opened. */
   settle(places: PlaceId[]): void;
-  /** Lift the roof off, or put it back. */
-  roof(on: boolean): void;
+  /** Lift the house open to a level. `near` moves the view in on the first floor. */
+  level(to: Level, near: boolean): void;
   /** Where the line between now and next sits, 0 to 1 across the free part of the view. */
   divide(at: number): void;
   /** Space covered by the panel, so the house stays centred in what is left. */
@@ -37,7 +46,7 @@ export function createHouse(
     onFrame,
     opened,
   }: {
-    /** Start with the roof already off. */
+    /** Start with the ground floor already open. */
     opened: boolean;
     onPick(place: PlaceId): void;
     onFrame(project: (at: [number, number, number]) => { x: number; y: number }): void;
@@ -98,16 +107,16 @@ export function createHouse(
     groups: Record<string, T.Group>;
   };
   const walls = Object.keys(groups).flatMap((name) => /^wall-(\w+)-cut$/.exec(name)?.[1] ?? []);
-  const roofs = ["roof-verandah", "roof-hall", "roof-upper", "roof-court"].map(
-    (name) => groups[name],
-  );
+  const wallsUp = Object.keys(groups).flatMap((name) => /^up-(\w+)-cut$/.exec(name)?.[1] ?? []);
+  const roofs = ["roof-verandah", "roof-hall", "roof-court"].map((name) => groups[name]);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const goal: View = { ...HOME };
+  const start = opened || still.matches ? HOME : { ...HOME, ...WHOLE };
+  const goal: View = { ...start };
   const now: View = {
-    ...HOME,
+    ...start,
     az: still.matches ? HOME.az : HOME.az - 0.32,
-    w: still.matches ? HOME.w : HOME.w * 1.12,
+    w: still.matches ? HOME.w : start.w * 1.12,
   };
   const pad = { right: 0, bottom: 0 };
   const padGoal = { right: 0, bottom: 0 };
@@ -116,8 +125,8 @@ export function createHouse(
   let line = 0.5;
   let dark = false;
   let settled: PlaceId[] = [];
-  // 0 is roof on, 1 is roof gone
-  let lift = opened ? 1 : 0;
+  // 0 is the whole house, 1 has the roof off, 2 has the first floor off too
+  let lift = opened ? 2 : 0;
   let liftGoal = lift;
   let width = 1;
   let height = 1;
@@ -145,8 +154,9 @@ export function createHouse(
   function arrange(proposed: boolean) {
     const s = Math.sin(now.az);
     const c = Math.cos(now.az);
-    const closed = lift < 0.45;
-    const sink = Math.min(1, Math.max(0, (lift - 0.45) / 0.3));
+    const sinkAt = (l: number) => clamp((l - 0.45) / 0.3, 0, 1);
+    const sink = sinkAt(lift - 1);
+    const rise = (t: number) => 34 * t * t * t;
     const tall = place ? PLACES[place].walls : [];
     let key = "";
     const set = (name: string, on: boolean) => {
@@ -156,7 +166,7 @@ export function createHouse(
     for (const w of walls) {
       const f = FACING[w];
       const far = f ? f[0] * s + f[1] * c < 0.05 : tall.includes(+w);
-      const full = closed || far || sink < 1;
+      const full = far || sink < 1;
       set(`wall-${w}-full`, full);
       set(`wall-${w}-cut`, !full);
       groups[`wall-${w}-full`].scale.y = far ? 1 : 1 - sink * 0.8;
@@ -173,11 +183,34 @@ export function createHouse(
     }
     set("tree", shown("court", proposed) && place !== "study" && place !== "stair");
     set("landing", place === "stair");
+    // The first floor: its walls sink the same way, then all of it leaves in one piece.
+    const away = clamp((lift - 1) * 1.6, 0, 1);
+    const sunk = sinkAt(lift);
+    for (const w of wallsUp) {
+      const f = FACING_UP[w];
+      const far = f ? f[0] * s + f[1] * c < 0.05 : false;
+      const full = far || sunk < 1;
+      const height = far ? 1 : 1 - sunk * 0.74;
+      set(`up-${w}-full`, away < 1 && full);
+      set(`up-${w}-cut`, away < 1 && !full);
+      groups[`up-${w}-full`].scale.y = height;
+      groups[`up-${w}-full`].position.y = FLOOR * (1 - height) + rise(away);
+      groups[`up-${w}-cut`].position.y = rise(away);
+    }
+    groups.upper.position.y = rise(away);
+    set("upper", away < 1);
+    const top = clamp(lift * 1.25, 0, 1);
+    groups["roof-upper"].position.y = rise(top);
+    set("roof-upper", top < 1);
     roofs.forEach((g, i) => {
-      const t = Math.min(1, Math.max(0, lift * 1.6 - i * 0.2));
-      g.position.y = 34 * t * t * t;
+      const t = clamp((lift - 1) * 1.6 - 0.15 - i * 0.2, 0, 1);
+      g.position.y = rise(t);
       set(g.name, t < 1);
     });
+    // The bedroom lamps go upstairs with the light.
+    const up = clamp((lift - 0.2) / 0.5, 0, 1) * (1 - clamp((lift - 1.1) / 0.4, 0, 1));
+    lamps[0].position.y = 1.9 + 3 * up;
+    lamps[6].position.y = 2 + 3 * up;
     key += lift.toFixed(3) + dark;
     const slot = place && proposed ? "next" : "now";
     const kept = shadows[slot];
@@ -206,11 +239,11 @@ export function createHouse(
       now.w *
       Math.max(1, freeW / freeH / 1.47) *
       (width / freeW) *
-      (place ? 1 : freeW < 740 ? 0.86 : 1);
+      (place ? 1 : freeW < 740 ? 0.86 : clamp(1240 / freeW, 1, 1.2));
     const h = (w * height) / width;
     const dx = (pad.right / width) * w * 0.5;
     // On a phone the title sits above the house, so the house centres in what is left below it.
-    const above = !place && freeW < 740 ? 120 : 0;
+    const above = !place && freeW < 740 ? 168 : 0;
     const dy = ((pad.bottom - above) / height) * h * 0.5;
     Object.assign(cam, {
       left: -w / 2 + dx,
@@ -256,7 +289,7 @@ export function createHouse(
       lift =
         still.matches || Math.abs(d) < 0.002
           ? liftGoal
-          : lift + Math.sign(d) * Math.min(Math.abs(d), dt / 1.9);
+          : lift + Math.sign(d) * Math.min(Math.abs(d), dt / 1.4);
       moving = true;
     }
     lens();
@@ -275,7 +308,7 @@ export function createHouse(
       draw();
     }
     // Markers wait until the rooms can be seen.
-    host.toggleAttribute("data-bare", lift > 0.8);
+    host.toggleAttribute("data-bare", lift > 1.8);
     onFrame((at) => {
       point.fromArray(at).project(cam);
       return { x: ((point.x + 1) * width) / 2, y: ((1 - point.y) * height) / 2 };
@@ -295,7 +328,7 @@ export function createHouse(
     wake();
   }
   function home() {
-    if (!place) return aim({ ...HOME });
+    if (!place) return aim({ ...HOME, ...[WHOLE, UPSTAIRS, HOME][liftGoal] });
     aim({ ...PLACES[place].view });
   }
   function zoom(by: number) {
@@ -333,7 +366,7 @@ export function createHouse(
   const drop = (e: PointerEvent) => {
     const tap = e.type === "pointerup" && travel < 6 && held.size === 1;
     held.delete(e.pointerId);
-    if (!tap) return;
+    if (!tap || liftGoal !== 2) return;
     const box = canvas.getBoundingClientRect();
     ray.setFromCamera(
       new T.Vector2(
@@ -384,9 +417,11 @@ export function createHouse(
       settled = next;
       wake();
     },
-    roof(on) {
-      liftGoal = on ? 0 : 1;
-      wake();
+    level(to, near) {
+      liftGoal = to;
+      if (place || (to === 1 && !near)) return wake();
+      const { x, y, z, w } = [WHOLE, UPSTAIRS, HOME][to];
+      aim({ x, y, z, w });
     },
     divide(at) {
       line = at;

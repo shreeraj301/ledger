@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { PLACES, type PlaceId } from "@/lib/house/places";
-import type { House, Show } from "@/lib/house/engine";
+import type { House, Level, Show } from "@/lib/house/engine";
 
 export interface Marker {
   place: PlaceId;
@@ -9,6 +9,8 @@ export interface Marker {
   state: "waiting" | "agreed" | "changes";
 }
 
+/** Top to bottom, the way the house stands. */
+const LEVELS = ["Whole house", "First floor", "Ground floor"];
 const isDark = () => document.documentElement.classList.contains("dark");
 
 /**
@@ -20,7 +22,9 @@ export function HouseView({
   show,
   markers = [],
   settled,
-  closed = false,
+  level = 2,
+  onLevel,
+  onReady,
   onOpen,
   panel,
   children,
@@ -30,8 +34,12 @@ export function HouseView({
   markers?: Marker[];
   /** Places where the change was agreed. */
   settled: PlaceId[];
-  /** Roof on. */
-  closed?: boolean;
+  /** How far the house is open. */
+  level?: Level;
+  /** Without it there is no way to change floors here. */
+  onLevel?: (level: Level) => void;
+  /** The house is on the screen. */
+  onReady?: () => void;
   onOpen?: (place: PlaceId | null) => void;
   /** The element that covers part of the house, so the view can move out from under it. */
   panel?: string;
@@ -42,8 +50,10 @@ export function HouseView({
   const pins = useRef(new Map<PlaceId, HTMLButtonElement>());
   const [ready, setReady] = useState<"loading" | "on" | "picture">("loading");
   const [line, setLine] = useState(50);
-  const latest = useRef({ place, onOpen, markers });
-  latest.current = { place, onOpen, markers };
+  // The view stays put while the house opens by itself, and moves in when someone picks a floor.
+  const chosen = useRef(false);
+  const latest = useRef({ place, onOpen, onReady, markers });
+  latest.current = { place, onOpen, onReady, markers };
 
   useEffect(() => {
     let gone = false;
@@ -66,6 +76,7 @@ export function HouseView({
         house.current.canvas.setAttribute("aria-hidden", "true");
         house.current.night(isDark());
         setReady("on");
+        latest.current.onReady?.();
       })
       .catch(() => !gone && setReady("picture"));
     const theme = new MutationObserver(() => house.current?.night(isDark()));
@@ -85,7 +96,7 @@ export function HouseView({
     () => house.current?.settle(agreed ? (agreed.split(",") as PlaceId[]) : []),
     [agreed, ready],
   );
-  useEffect(() => house.current?.roof(closed), [closed, ready]);
+  useEffect(() => house.current?.level(level, chosen.current), [level, ready]);
   useEffect(() => house.current?.divide(line / 100), [line, ready]);
 
   // Keep the house centred in the space the panel leaves.
@@ -176,6 +187,23 @@ export function HouseView({
         </div>
       )}
       {children}
+      {onLevel && !place && ready === "on" && (
+        <div className="houseLevels" role="group" aria-label="What to see">
+          {LEVELS.map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={level === i}
+              onClick={() => {
+                chosen.current = true;
+                onLevel(i as Level);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {ready === "on" && (
         <div className="houseTools" role="group" aria-label="Move the house">
           <button

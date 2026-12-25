@@ -10,11 +10,11 @@ export const projects = {
       "A-102",
       "First floor",
       "mehta-upper",
-      "Terrace and upper floor",
+      "Bedrooms, gallery and terrace",
       24,
       13,
       "A-302",
-      "The gallery looks over the stair hall. Bedroom 2 has its own bath, and the terrace opens off the north side.",
+      "The gallery looks over the stair hall. Bedroom 2 has its own bath and a way out to the terrace, which a spiral stair also reaches from the yard.",
     ],
     [
       "A-302",
